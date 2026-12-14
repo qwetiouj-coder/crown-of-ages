@@ -1,3 +1,4 @@
+import {strings} from '../core/i18n.js'
 import {date,owned,forecast,check,population} from '../sim/game.js'
 import {icon} from './icons.js'
 export const $=id=>document.getElementById(id)
@@ -6,7 +7,7 @@ export const badge=r=>'<span class="badge" style="background:'+r.color+'">'+r.sy
 const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
 const line=(a,b)=>'<div class="line"><span>'+a+'</span><b>'+b+'</b></div>'
 export function hud(g,map,data,menu){
-  const t=data['i18n/ru'],s=g.state,r=s.realms[s.player],resources=Object.keys(data.resources)
+  const t=strings(data),s=g.state,r=s.realms[s.player],resources=Object.keys(data.resources)
   const panel=$('panel'),bar=$('hud')
   let mode=0,view='',id=-1,tab=0,resource='food'
   const amounts=(obj,sign='')=>Object.entries(obj).map(([k,v])=>'<span class="amount">'+icon(k)+sign+fmt(v)+'</span>').join(' ')

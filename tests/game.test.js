@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {newGame,play,owned,population} from '../src/sim/game.js'
 import {hash} from '../src/core/engine.js'
-const data=Object.fromEntries(['resources','buildings','balance','names'].map(k=>[k,JSON.parse(readFileSync('src/data/'+k+'.json'))]))
+const data=Object.fromEntries(['resources','buildings','balance','names','terrains'].map(k=>[k,JSON.parse(readFileSync('src/data/'+k+'.json'))]))
 function setup(){
   const s=newGame('ages',data),g=play(s,data)
   g.issueCommand({type:'choose',id:s.offers[0]})
@@ -38,4 +38,14 @@ test('foreign territory, duplicate orders, cancellation and hunger',()=>{
   r.stock.food=0;p.population.peasants=50000
   for(let i=0;i<30;i++)g.tick()
   assert.ok(p.population.peasants<50000)
+})
+import {decode,encode} from '../src/core/save.js'
+test('JSON save round-trip and invalid imports',()=>{
+  const g=setup()
+  for(let i=0;i<60;i++)g.tick()
+  const raw=encode(g.state)
+  assert.equal(hash(decode(raw,data)),hash(g.state))
+  assert.throws(()=>decode('{}',data))
+  assert.throws(()=>decode(raw.replace('"saveVersion":1','"saveVersion":3'),data))
+  assert.throws(()=>decode(raw.replace(g.state.provinces[0].name,'<img>'),data))
 })
