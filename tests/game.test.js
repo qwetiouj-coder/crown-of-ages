@@ -1,0 +1,41 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {newGame,play,owned,population} from '../src/sim/game.js'
+import {hash} from '../src/core/engine.js'
+const data=Object.fromEntries(['resources','buildings','balance','names'].map(k=>[k,JSON.parse(readFileSync('src/data/'+k+'.json'))]))
+function setup(){
+  const s=newGame('ages',data),g=play(s,data)
+  g.issueCommand({type:'choose',id:s.offers[0]})
+  return g
+}
+test('real world replay with builds and taxes, 2000 days',()=>{
+  function run(){
+    const g=setup(),s=g.state,id=owned(s)[0].id
+    assert.ok(g.issueCommand({type:'build',key:'hall',id}))
+    assert.ok(g.issueCommand({type:'tax',rate:'high'}))
+    for(let i=0;i<2000;i++)g.tick()
+    assert.equal(s.provinces[id].slots,5)
+    assert.equal(s.provinces[id].unrest,100)
+    return hash(s)
+  }
+  assert.equal(run(),run())
+})
+test('five years with no input',()=>{
+  const g=setup(),s=g.state,before=s.provinces.map(population)
+  for(let i=0;i<1800;i++)g.tick()
+  s.provinces.forEach((p,i)=>assert.ok(population(p)>=before[i]*.85&&population(p)<before[i]*1.4))
+  for(const r of s.realms)for(const [k,v] of Object.entries(r.stock))assert.ok(v>=0&&v<=data.resources[k].cap*owned(s,r.id).length)
+})
+test('foreign territory, duplicate orders, cancellation and hunger',()=>{
+  const g=setup(),s=g.state,p=owned(s)[0],r=s.realms[s.player]
+  const order={type:'build',key:'barn',id:p.id}
+  assert.ok(!g.issueCommand({...order,id:s.provinces.find(v=>v.owner!==s.player).id}))
+  assert.ok(g.issueCommand(order))
+  assert.ok(!g.issueCommand(order))
+  assert.ok(g.issueCommand({type:'cancel',id:p.id,index:0}))
+  assert.equal(r.stock.wood,143.75)
+  r.stock.food=0;p.population.peasants=50000
+  for(let i=0;i<30;i++)g.tick()
+  assert.ok(p.population.peasants<50000)
+})
