@@ -9,33 +9,15 @@
     "#d78354",
     "#8585b0"
   ],
-  "arms": [
-    "♜",
-    "✦",
-    "♞",
-    "♛",
-    "⚜",
-    "☀",
-    "♠",
-    "♝"
-  ],
+  "arms": ["♜", "✦", "♞", "♛", "⚜", "☀", "♠", "♝"],
   "slots": 3,
   "peasants": 600,
   "variance": 500,
   "burghers": 140,
   "tax": {
-    "low": [
-      0.65,
-      -2
-    ],
-    "normal": [
-      1,
-      -1
-    ],
-    "high": [
-      1.6,
-      3
-    ]
+    "low": [0.65, -2],
+    "normal": [1, -1],
+    "high": [1.6, 3]
   },
   "foodSupply": 14,
   "mouths": 80,
@@ -46,5 +28,31 @@
   "decline": 0.02,
   "minPop": 50,
   "refund": 0.75,
-  "startYear": 800
+  "startYear": 800,
+  "chronicles": [
+    {
+      "day": 45,
+      "key": "timber",
+      "choices": [
+        {
+          "wood": 30
+        },
+        {
+          "gold": 20
+        }
+      ]
+    },
+    {
+      "day": 240,
+      "key": "harvest",
+      "choices": [
+        {
+          "food": 100
+        },
+        {
+          "iron": 12
+        }
+      ]
+    }
+  ]
 }
