@@ -23,6 +23,8 @@ jobs:
           node-version: 24
       - run: node --test
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - run: |
           mkdir site
           cp -r index.html style.css crest.svg icon*.png manifest.webmanifest sw.js vendor src site/
