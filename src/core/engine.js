@@ -56,7 +56,7 @@ export function engine(state, systems = [], handlers = {}, data = {}) {
       return speed
     },
     setSpeed(n) {
-      if ([0, 1, 3, 10].includes(n)) speed = n
+      if ([0, 1, 3, 10, 60, 360].includes(n)) speed = n
     },
     advance(seconds) {
       elapsed += seconds * speed
