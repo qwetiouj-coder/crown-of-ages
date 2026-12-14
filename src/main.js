@@ -32,3 +32,8 @@ function frame(now){
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+    document.documentElement.dataset.offline='ready'
+  }).catch(console.warn)
+}
