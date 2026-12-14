@@ -27,7 +27,7 @@ jobs:
           enablement: true
       - run: |
           mkdir site
-          cp -r index.html style.css crest.svg icon*.png manifest.webmanifest sw.js vendor src site/
+          cp -r index.html classic.html style.css crest.svg icon*.png manifest.webmanifest sw.js vendor src site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

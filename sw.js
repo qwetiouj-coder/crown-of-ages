@@ -1,8 +1,16 @@
 const prefix = 'crown:' + self.registration.scope + ':'
-const cacheName = prefix + '2'
+const cacheName = prefix + 'atlas-1'
 const files = [
   './',
   './index.html',
+  './classic.html',
+  './src/atlas/start.js',
+  './src/atlas/atlas.css',
+  './src/atlas/cartography.js',
+  './src/atlas/interface.js',
+  './src/atlas/simulation.js',
+  './src/atlas/europe.json',
+  './src/atlas/rules.json',
   './style.css',
   './manifest.webmanifest',
   './icon192.png',
