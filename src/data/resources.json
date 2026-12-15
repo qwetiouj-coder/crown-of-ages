@@ -1,6 +1,0 @@
-{
-  "food": { "start": 180, "cap": 250 },
-  "wood": { "start": 150, "cap": 150 },
-  "iron": { "start": 45, "cap": 80 },
-  "gold": { "start": 200, "cap": 500 }
-}
