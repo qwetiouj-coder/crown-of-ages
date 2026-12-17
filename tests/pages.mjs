@@ -28,7 +28,7 @@ await runInNewContext(read('play/'+migration),{window:{caches},caches,navigator,
 assert.deepEqual(deleted,[legacy]);
 assert(registered);
 const listeners={},moved=[];
-const windows=['?v=old','index.html','classic.html','play/','other/'].map(path=>({url:scope+path,navigate:url=>moved.push(url)}));
+const windows=['?v=old','index.html','classic.html','play/','other/'].map(path=>({url:scope+path,navigate:async url=>{moved.push(url);await new Promise(()=>{});}}));
 const self={registration,location:new URL(scope),clients:{claim:async()=>{},matchAll:async()=>windows},addEventListener:(name,fn)=>listeners[name]=fn};
 runInNewContext(read('sw.js'),{self,URL,caches,Response});
 let pending;

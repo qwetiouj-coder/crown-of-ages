@@ -16,8 +16,10 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
   await self.clients.claim();
   const windows = await self.clients.matchAll({type:'window'});
   const prefix = 'crown:' + scope + ':';
-  await Promise.allSettled([
-    ...windows.filter(client => legacy(client.url)).map(client => client.navigate(play)),
-    caches.keys().then(keys => Promise.all(keys.filter(name => name.startsWith(prefix)).map(name => caches.delete(name))))
-  ]);
+  const keys = await caches.keys().catch(() => []);
+  await Promise.allSettled(keys.filter(name => name.startsWith(prefix)).map(name => caches.delete(name)));
+  // A new document can require the active fetch handler. Never block activation on navigation.
+  for (const client of windows) {
+    if (legacy(client.url)) void client.navigate(play).catch(() => {});
+  }
 })()));
