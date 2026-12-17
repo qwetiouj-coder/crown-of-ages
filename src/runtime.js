@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id),
   min = Math.min,
   max = Math.max,
   abs = Math.abs,
-  rand = n => F(Math.random() * n),
+  rand = n => F((g?.seed ? (g.seed = g.seed * 16807 % 2147483647) / 2147483647 : Math.random()) * n),
   clamp = (n, a, b) => max(a, min(n, b)),
   dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
   near = (a, list) => list.reduce((v, b) => !v || dist(a, b) < dist(a, v) ? b : v, null);
@@ -81,12 +81,16 @@ function worker(j, a) {
       cycle: 0,
       cd: 0
     };
+  p.rank=a?.rank||0;
+  p.talent=a?.talent||0;
+  if(p.talent===3) p.hp=p.m+=20;
   g.p.push(p);
   return p;
 }
 
 function start() {
   g = {
+    ...runDefaults(),
     levels: {
       ...profile.levels
     },
@@ -113,14 +117,14 @@ function start() {
     spawn: 0,
     speed: 1,
     side: [rand(4)],
-    skill: [0, 0, 0, 0],
+    skill: Array(24).fill(0),
     slots: [],
     forest: {},
     open: {},
     balls: [],
     columns: [],
     uid: 0,
-    cool: Array(4).fill(0),
+    cool: Array(24).fill(0),
     buys: 0,
     visit: 50,
     events: [],
@@ -145,6 +149,7 @@ function start() {
     p.site = find(types[i]).id;
     p.home = g.b[i + 2].id;
   }
+  if(bonus('settler')) add('home',29,20);
   reset();
 }
 

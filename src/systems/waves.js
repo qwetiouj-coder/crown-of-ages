@@ -13,13 +13,17 @@ function wave() {
     let j = rand(i + 1);
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
-  if (n === RULES.maxWave) arr.unshift(4);
+  if(n>=11)for(let i=3;i<N;i+=6)arr[i]=n>=21&&i%4===1?9:8;
+  const eliteCount=n<8?0:F(N*min(.2,.05+.005*(n-8)));
+  const selected=new Set();
+  while(selected.size<eliteCount)selected.add(rand(N));
+  if (bosses[n]!=null) arr.unshift(bosses[n]);
   arr.forEach((v, i) => g.q.push({
     v,
     n,
     dir: g.side[i % g.side.length],
     early: g.early,
-    elite: n >= 8 && i === 1
+    elite: selected.has(i-(bosses[n]!=null?1:0))
   }));
   g.last = g.time;
   g.early = false;
@@ -44,10 +48,12 @@ function spawn() {
       early,
       elite
     } = g.q.shift(),
-    hp = v === 4 ? 900 : Math.ceil(stats[v][0] * (1 + .1 * (n - 1)) * (elite ? 1.6 : 1)),
+    hp = isBoss(v) ? stats[v][0] : Math.ceil(stats[v][0] * (1 + .1 * (n - 1)) * (elite ? 1.6 : 1)),
     x = dir === 1 ? 47 : dir === 3 ? 0 : rand(48),
     y = dir === 0 ? 0 : dir === 2 ? 31 : rand(32);
+  const trait=elite?rand(4):-1;
   g.e.push({
+    trait, ritual: v===5?12:14,
     uid: ++g.uid,
     n,
     v,
@@ -56,11 +62,11 @@ function spawn() {
     hp,
     m: hp,
     cd: 0,
-    special: 8,
-    mul: v === 4 ? 1 : (1 + .06 * (n - 1)) * (elite ? 1.2 : 1),
-    reward: (v === 4 ? 30 : elite ? 5 : 2) * (early ? 1.25 : 1),
+    special: v===5?10:v===6?9:8,
+    mul: isBoss(v) ? 1 : (1 + .06 * (n - 1)) * (elite ? 1.2 : 1),
+    reward: (isBoss(v) ? 30 : elite ? 5 : 2) * (early ? 1.25 : 1),
     elite,
-    shield: elite ? hp * .3 : 0
+    shield: trait===0 ? hp * .3 : 0
   });
 }
 

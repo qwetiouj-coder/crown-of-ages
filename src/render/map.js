@@ -60,7 +60,8 @@ function draw() {
       C.globalAlpha = 1;
     });
   }
-  flames();
+  if(!prefs.low)flames();
+  raidEffects();
   marks = [];
   for (let b of g.b) {
     let x = b.x * 16,
@@ -90,6 +91,15 @@ function draw() {
       continue;
     }
     item(x, y - 2, () => {
+      if(k==='wall'||k==='stone'){
+        for(const [dx,dy] of [[1,0],[0,1]]){
+          const adjacent=block(b.x+dx,b.y+dy);
+          if(adjacent?.k===k){
+            rect(x-3,y-14,6+dx*16,6+dy*16,dark);
+            rect(x-2,y-13,4+dx*16,3+dy*16,k==='stone'?'#938c91':'#bc8051');
+          }
+        }
+      }
       if (k === 'gem') {
         let glow = C.createRadialGradient(x, y - 23, 2, x, y - 23, 22);
         glow.addColorStop(0, '#52ffffbb');
@@ -106,17 +116,25 @@ function draw() {
         id: b.id
       });
       if (k === 'gem') for (let j = 0; j < 5; j++) rect(x + Math.cos(j * 11 + g.time) * 11, y - 8 - (clock * 8 + j * 7) % 34, 1, 2, '#bfffff');
+      if(b.lv>1){
+        const color=['',teal,'#4fc3aa','#74adff',gold][b.lv];
+        for(const sign of [-1,1]){
+          rect(x+sign*(w/3)-1,bot-19,2,18,dark);
+          rect(x+sign*(w/3)-3,bot-18,6,8,color);
+          rect(x+sign*(w/3)-1,bot-16,2,4,cream);
+        }
+      }
       if (b.lv > 1) rect(x - 4, y - 4, b.lv * 2, 2, gold);
       bar(b, x, bot - d + 3, 28);
     });
   }
-  for (let a of [...living(), ...g.e, ...(g.guest ? [g.guest] : [])]) {
+  for (let a of [...living(), ...g.allies,...g.e, ...(g.guest ? [g.guest] : [])]) {
     let x = R(a.x * 16),
       y = R(a.y * 16 + 5),
       player = a === h,
       j = player ? -1 : a.v != null ? 5 + a.v : a.j,
       f = a.walk > g.time ? F(g.time * 9) % 2 : 0,
-      w = j === 9 ? 32 : player ? 21 : 17,
+      w = j===11?48:isBoss(a.v)?32:j===14||j===15?24 : player ? 21 : 17,
       d = R(w * 4 / 3);
     item(x, y, () => {
       if (player) {
@@ -126,8 +144,13 @@ function draw() {
       shadow(x, y - 3, w * .46);
       C.save();
       C.translate(x, y);
+      if(a.hit>g.time-.12)C.translate(1,-1);
       if (a.flip) C.scale(-1, 1);
       if (player && h.safe) C.globalAlpha = .65;
+      if(a.harvest>g.time){
+        C.save();C.translate(5,-9);C.rotate(1.1*(a.harvest-g.time));
+        rect(0,-10,2,12,'#825133');rect(-3,-11,8,2,a.j===2?'#bfbec8':'#ddac64');C.restore();
+      }
       if (a.swing > g.time) {
         C.save();
         C.translate(5, -9);
@@ -139,6 +162,11 @@ function draw() {
       }
       C.drawImage(A['p' + j + '_' + f], -F(w / 2), -d - f, w, d);
       C.restore();
+      if(a.cast>g.time)ring(x+7,y-14,4,spellColors[g.elements[0]]);
+      if(a.elite)popText(['◆','»','!','+'][a.trait]||'★',x,y-d-6,gold);
+      if(a.rank)rect(x-2,y-d-8,4,3,a.rank===2?gold:teal);
+      if(a.burn>0||a.chill>g.time||a.cursed>g.time||a.stun>g.time)
+        rect(x-4,y-d-6,8,2,a.stun>g.time?gold:a.chill>g.time?'#77dfff':a.cursed>g.time?'#de6eff':'#ff733a');
       if (a.shield) ring(x, y - 11, 13, teal);
       if (a.guest && a !== focusObj) popText('!', x, y - d, cream);
       if (a.id || a.guest) marks.push({
@@ -156,7 +184,7 @@ function draw() {
     });
   }
   list.sort((a, b) => a[0] - b[0]).forEach(i => i[1]());
-  for (let o of g.events) ring(o.x * 16, o.y * 16, o.r * 16, o.boss ? '#ff4635' : cream);
+
   fireFX();
   for (let f of fx) {
     if (f.chip) continue;

@@ -1,4 +1,5 @@
 function gridSet() {
+  for(const a of [g.h,...g.e,...g.p]) a.next=null;
   grid = Array(1536).fill(null);
   for (let b of g.b) for (let y = b.t; y < b.t + b.d; y++) for (let x = b.l; x < b.l + b.w; x++) grid[x + y * 48] = b;
 }
@@ -7,6 +8,7 @@ const cell = p => F(p.y) * 48 + F(p.x),
   gap = (p, b) => b.k ? Math.hypot(max(0, abs(p.x - b.x) - b.w / 2), max(0, abs(p.y - b.y) - b.d / 2)) : dist(p, b);
 
 function route(a, t, breach = false) {
+  if(block(t.x,t.y)&&!t.k)return;
   let s = cell(a),
     end = cell(t),
     prev = new Int16Array(1536).fill(-1),

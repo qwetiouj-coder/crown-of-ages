@@ -2,30 +2,8 @@
 const SAVE_KEY = 'shaman-village.4';
 let profile = { diamonds: 0, levels: {} };
 let storageOK = true;
-function persist(run) {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({profile, run}));
-    storageOK = true;
-  } catch {
-    storageOK = false;
-  }
-}
-function restoreProfile() {
-  try {
-    const data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-    if (!data) return;
-    if (Number.isSafeInteger(data.profile?.diamonds) && data.profile.diamonds >= 0) {
-      profile.diamonds = data.profile.diamonds;
-      for (const {key, cap} of Object.values(PERKS)) {
-        const level = data.profile.levels?.[key];
-        if (Number.isInteger(level) && level > 0) profile.levels[key] = Math.min(level,cap);
-      }
-    }
-    if (data.run?.started && !data.run.end) saved = data.run;
-  } catch {
-    storageOK = false;
-  }
-}
+function persist(run){writeArchive(run);}
+function restoreProfile(){loadArchive();}
 function save() {
   if (!g.started || screenMode) return;
   persist(g.end ? null : g);
@@ -55,7 +33,7 @@ function income(index) {
 }
 function hirePrice(candidate) {
   const sum = candidate.skill.reduce((n,value) => n + value, 0);
-  return RULES.hireBase + RULES.skillCost * sum + RULES.specialistCost[candidate.j];
+  return (candidate.rank||0)*6 + (candidate.talent?4:0)+RULES.hireBase + RULES.skillCost * sum + RULES.specialistCost[candidate.j];
 }
 function reward(run) {
   const rates = RULES.diamonds;
@@ -70,5 +48,6 @@ function finishRun(reason) {
   profile.diamonds += g.earned;
   saved = null;
   persist(null);
+  tone(g.cleared===30?880:110);
   result();
 }

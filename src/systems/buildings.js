@@ -15,6 +15,7 @@ function allowed(k, x, y) {
 
 function construct(x, y) {
   let k = place;
+  if(!defs[k] || base().lv<defs[k][5] || ['med','fire','altar','forge','gem'].includes(k)&&find(k) || k==='cannon'&&g.b.filter(b=>b.k===k).length>=3) return;
   if (!allowed(k, x, y)) return msg('Здесь строить нельзя');
   let b = add(k, x, y);
   gridSet();
@@ -25,6 +26,7 @@ function construct(x, y) {
   }
   assign();
   if (!['wall', 'stone'].includes(k) || !can(defs[k][4])) place = '';
+  tone(420);
   msg('Построено · ' + defs[k][0]);
   save();
 }
@@ -60,11 +62,13 @@ function improve(id) {
     b.m = m;
     b.lv++;
   }
+  save();
   info(id);
 }
 
 function fix(id) {
   let b = obj(id);
   if (pay(repair(b))) b.hp = min(b.m, b.hp + 50);
+  save();
   info(id);
 }

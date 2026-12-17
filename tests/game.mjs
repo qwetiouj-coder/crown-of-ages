@@ -88,7 +88,7 @@ function scenarios(){
   finishRun('Матч завершён');
   finishRun('Повтор');
   assert.equal(profile.diamonds,payout);
-  assert.equal(JSON.parse(localStorage[SAVE_KEY]).run,null);
+  assert.equal(JSON.parse(localStorage[archiveKey]).run,null);
   shop();
   buyPerk('hp');
   assert.equal(profile.diamonds,payout-PERKS.hp.cost);
@@ -128,7 +128,7 @@ function scenarios(){
   const before=profile.diamonds;
   for(let i=1;i<=RULES.maxWave;i++){
     g.timer=.05;
-    run(7);
+    step(.05); while(g.q.length) spawn();
     assert.equal(g.q.length,0);
     g.e.forEach(e=>e.hp=0);
     step(.05);
@@ -136,7 +136,66 @@ function scenarios(){
   }
   assert.equal(g.end,'Деревня спасена!');
   assert.equal(profile.diamonds,before+reward(g));
-  assert.equal(JSON.parse(localStorage[SAVE_KEY]).run,null);
-  console.log('OK: ten waves and victory bonus');
+  assert.equal(JSON.parse(localStorage[archiveKey]).run,null);
+  console.log('OK: thirty waves and victory bonus');
 }
 runInNewContext(code+'\n('+scenarios.toString()+')()',context);
+function expansion(){
+  const graphics=new Proxy({
+    getImageData(){return {data:[100]}},
+    drawImage(a,...args){assert(a,'missing image');assert(args.every(Number.isFinite));},
+    createLinearGradient(){return {addColorStop(){}}},
+    createRadialGradient(){return {addColorStop(){}}},
+    measureText(s){return {width:String(s).length*6}}
+  },{get(t,k){return t[k]??(()=>{});}});
+  document.createElement=()=>({getContext:()=>graphics,toDataURL:()=>'image'});
+  for(const k in ASSETS)A[k]={width:64,height:64};
+  sprites();resize();restoreProfile();start();world();icons();expansionArt();skyArt();showTitle();
+  for(let i=0;i<24;i++)assert(A['s'+i]);
+  for(let k=0;k<6;k++){
+    firstPair(k);beginRun(offers[0]);finishGuide();
+    assert.equal(g.elements[0],k);
+    g.seed=325+k;
+    g.slots=[0,1,2,3].map(i=>4*k+i);
+    for(const i of g.slots)g.skill[i]=1;
+    g.wave=19;wave();while(g.q.length)spawn();
+    for(const e of g.e)Object.assign(e,{x:26.5,y:18.5});
+    for(let i=0;i<22;i++)step(.05);
+    draw();save();
+    const restored=parseArchive(localStorage[archiveKey]).run;
+    assert.equal(restored.seed,g.seed);
+    assert.equal(restored.elements[0],k);
+    g=restored;gridSet();draw();
+    magic();inventory();build();people();help();settings();waveInfo();closeMenu();
+  }
+  console.log('OK: six schools, 24 icons, drawing and resuming mid-raid');
+  start();screenMode='';g.started=true;g.r=[200,200,200,200,1000];
+  add('fire',14,16);add('forge',25,9);add('altar',21,10);add('cannon',31,13);
+  gridSet();draw();unlockSchool(2);unlockSchool(3);
+  assert.equal(g.elements.length,2);assert.equal(g.r[4],970);
+  loot();equip(0,false);const i=g.worn.findIndex(Boolean);
+  for(let n=0;n<6;n++)forgeItem(i,true);
+  assert.equal(g.worn[i].lv,5);
+  equip(i,true);confirmSale(0);assert.equal(g.bag.length,0);
+  save();localStorage[archiveKey]='bad';restoreProfile();
+  assert(saved);assert.equal(saved.wave,0);
+  console.log('OK: altar, forge cap, inventory and backup recovery');
+  for(const waveNo of [10,20,30]){
+    start();g.wave=waveNo-1;wave();spawn();const e=g.e[0];
+    e.special=e.ritual=0;enemy(e,.05);
+    assert.equal(e.v,bosses[waveNo]);assert(g.events.length);
+    if(waveNo===20)assert.equal(g.e.length,5);
+    if(waveNo===30)assert(g.events.some(o=>o.cone));
+    draw();
+  }
+  console.log('OK: all three boss attacks');
+  for(const k of [1,4,8,12,16,20]){
+    profile={levels:{},diamonds:0};start();screenMode='';g.started=true;
+    g.seed=125;g.skill[k]=1;g.slots=[k];g.timer=.05;
+    for(let n=0;n<2400&&!g.end&&!g.cleared;n++)step(.05);
+    assert.equal(g.cleared,1);assert.equal(g.kills,6);
+  }
+  console.log('OK: natural first wave, six schools, no manual kills');
+}
+elements.map.getContext=()=>new Proxy({createRadialGradient(){return {addColorStop(){}}},drawImage(a){assert(a)}},{get:(t,k)=>t[k]??(()=>{})});
+runInNewContext(code+'\n('+expansion.toString()+')()',{...context});

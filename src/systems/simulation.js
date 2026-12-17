@@ -22,7 +22,7 @@ function step(dt) {
   } else {
     let x = +(keys.KeyD || keys.ArrowRight || 0) - (keys.KeyA || keys.ArrowLeft || 0) + (stick?.x || 0),
       y = +(keys.KeyS || keys.ArrowDown || 0) - (keys.KeyW || keys.ArrowUp || 0) + (stick?.y || 0),
-      v = dt * 3 * (1 + bonus('speed') + .08 * g.buff[2]) * (h.slow ? .8 : 1);
+      v = dt * 3 * (1 + bonus('speed')+gearValue(3)/100+(h.wind>g.time?.25:0) + .08 * g.buff[2]) * (h.slow ? .8 : 1);
     if (x || y) {
       preferred = null;
       move(h, {
@@ -54,13 +54,16 @@ function step(dt) {
     attack(h, dt);
   }
   autoFire(dt);
+  spells(dt);
+  defenses(dt);
   for (let p of g.p) if (p.j === 4 && !p.hidden) attack(p, dt);
   for (let e of g.e) if (e.hp > 0) enemy(e, dt);
   g.events = g.events.filter(o => {
-    if (o.boss && !g.e.some(e => e.v === 4 && e.hp > 0)) return false;
+    if (o.boss && !g.e.some(e => (e.uid===o.boss || o.boss===true&&e.v===4) && e.hp > 0)) return false;
     if ((o.t -= dt) > 0) return true;
-    let list = [...living(), ...g.b.filter(b => !natural(b))].filter(a => gap(o, a) <= o.r);
-    for (let a of list) hit(a, 25);
+    if(o.cone){breath(o,dt);return o.life>0;}
+    let list = [...living(),...g.allies, ...g.b.filter(b => !natural(b))].filter(a => gap(o, a) <= o.r);
+    for (let a of list) hit(a, o.damage||25);
     fx.push({
       ...o,
       t: .3,
@@ -70,6 +73,8 @@ function step(dt) {
   });
   g.e = g.e.filter(e => {
     if (e.hp > 0) return true;
+    if(e.trait===2)g.events.push({x:e.x,y:e.y,t:1,r:1.5,damage:15*e.mul});
+    if(isBoss(e.v)){g.bossKills++;loot(true);}
     g.kills++;
     g.r[4] += e.reward + income(4);
     pop(e, '+' + (e.reward + income(4)), '#b4ffff');
@@ -79,9 +84,11 @@ function step(dt) {
     return finishRun('Деревня пала');
   }
   if (g.b.some(b => b.hp <= 0)) {
+    msg('Разрушено · '+g.b.filter(b=>b.hp<=0).map(b=>defs[b.k][0]).join(', '));
     g.b = g.b.filter(b => b.hp > 0);
     gridSet();
   }
+  g.lost+=g.p.filter(p=>p.hp<=0).length;
   g.p = g.p.filter(p => p.hp > 0);
   if (g.wave >= 3 && !g.traded && !g.e.some(e => e.n === 3) && !g.q.some(e => e.n === 3)) traderArrives();
   if (battle && !fight()) {
@@ -90,11 +97,13 @@ function step(dt) {
     g.last = g.time;
     msg('Волна отражена · отдых ' + RULES.rest + ' с');
     tone(700);
+    g.r[3]+=g.wave<=3?10:5;
     if (g.wave < RULES.maxWave) save();
   }
   if (g.wave === RULES.maxWave && !fight()) {
     finishRun('Деревня спасена!');
   }
+  if(fx.length>180)fx.splice(0,fx.length-180);
   fx = fx.filter(f => (f.t -= dt) > 0);
 }
 

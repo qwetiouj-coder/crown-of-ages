@@ -2,7 +2,7 @@ function flames() {
   let h = g.h,
     x = h.x * 16,
     y = h.y * 16;
-  if (h.hp > 0 && g.skill[3]) {
+  if (h.hp > 0 && active(3)) {
     let gradient = C.createRadialGradient(x, y, 6, x, y, 43);
     gradient.addColorStop(0, '#ffb53709');
     gradient.addColorStop(1, '#ff641c55');
@@ -113,4 +113,23 @@ function markTarget(a, over) {
   C.stroke();
   C.fill();
   C.restore();
+}
+
+function raidEffects(){
+  for(const f of g.fields){
+    const x=f.x*16,y=f.y*16,r=f.r*16;
+    C.beginPath();C.arc(x,y,r,0,Math.PI*2);C.fillStyle=f.color+'33';C.fill();
+    ring(x,y,r,f.color);
+    if(!prefs.low)for(let k=0;k<12;k++){
+      const a=k*2.4+g.time*2;
+      rect(x+r*.75*Math.sin(a),y+r*.75*Math.cos(a)-4*Math.sin(k+g.time*6),2,3,f.color);
+    }
+  }
+  for(const o of g.events){
+    const angle=o.cone?Math.atan2(o.cone.y-o.y,o.cone.x-o.x):0;
+    const spread=o.cone?Math.PI/6:Math.PI;
+    C.beginPath();C.moveTo(o.x*16,o.y*16);
+    C.arc(o.x*16,o.y*16,o.r*16,angle-spread,angle+spread);C.closePath();
+    C.fillStyle=o.t>0?'#dd272753':'#ff9229bf';C.fill();C.strokeStyle='#ff5940';C.stroke();
+  }
 }

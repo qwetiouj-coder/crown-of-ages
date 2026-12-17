@@ -1,13 +1,13 @@
 let mute = false,
   audio;
 
-function tone(n) {
+function tone(n,volume=.05,music=false) {
   try {
-    if (mute || !audio) return;
+    if ((music?!prefs.music:mute) || !audio) return;
     let o = audio.createOscillator(),
       v = audio.createGain();
     o.frequency.value = n;
-    v.gain.value = .05;
+    v.gain.value = volume;
     v.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .28);
     o.connect(v);
     v.connect(audio.destination);
@@ -114,7 +114,7 @@ window.onkeydown = e => {
   if (e.repeat) return;
   if (screenMode) {
     if (e.code === 'Escape') {
-      if (screenMode === 'select' || screenMode === 'shop') showTitle();
+      if (screenMode === 'select' || screenMode === 'shop'||screenMode==='settings') showTitle();
     }
     return;
   }
@@ -146,3 +146,15 @@ document.onvisibilitychange = () => {
   if (document.hidden && g) pause();
 };
 window.onpagehide = () => g && save();
+let beat=0;
+function soundtrack(){
+  if(!audio||!prefs.music||document.hidden||!g||(!screenMode&&paused))return;
+  const boss=!screenMode&&g.e.some(e=>isBoss(e.v));
+  const battle=!screenMode&&fight();
+  const tune=boss?[0,7,3,7,-2,5,3,10]:battle?[0,7,12,10,3,7,5,2]:screenMode?[0,7,12,14,15,14,7,3]:[0,3,7,10,12,7,3,5];
+  const n=beat++%32;
+  if(!battle&&n%2)return;
+  const root=(boss?98:battle?146.83:196)*2**([0,-2,3,-5][F(n/8)]/12);
+  tone(root*2**(tune[(battle?n:n/2)%8]/12),.026,true);
+  if(n%4===0)tone(root/2,.035,true);
+}

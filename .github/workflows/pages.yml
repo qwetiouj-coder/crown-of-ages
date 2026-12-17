@@ -18,6 +18,7 @@ jobs:
           node-version: 24
       - run: node tests/game.mjs
       - run: node tests/pages.mjs
+      - run: node tests/trial.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

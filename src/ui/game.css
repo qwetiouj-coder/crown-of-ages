@@ -877,3 +877,20 @@ h1 {
   padding:7px 12px
 }
 }
+#intro.settings{background:#102526cc}
+.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(92vw,580px);max-height:95dvh;overflow:auto;padding:12px}
+.options h2,.options .primary{grid-column:1/-1;margin:0}
+.options button{font-size:clamp(13px,3.8vh,19px);min-height:42px}
+.status{margin-top:12px;font-size:clamp(12px,3vh,17px);color:#ffe8b7}
+.actions{flex-wrap:wrap}
+.large #panel,.large #panel button,.large #ui button{font-size:18px}
+.large #panel button{min-height:51px}
+#panel button{overflow-wrap:anywhere}
+#panel button small{white-space:normal}
+#panel{overscroll-behavior:contain}
+@media(max-width:720px){
+ #ui #skills button{min-width:32px;padding:2px}
+ #ui #skills img{width:26px;height:26px}
+ #ui #tools button{padding:4px}
+ #intro.title .actions button{font-size:13px;padding:6px 9px}
+}

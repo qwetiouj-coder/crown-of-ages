@@ -60,7 +60,7 @@ function build() {
   let s = '<p>' + price(g.r.map(F)) + '</p>';
   for (let k in defs) {
     let [name, w, d, hp, cost, lv, icon] = defs[k];
-    if (k === 'altar' || !cost.length || ['med', 'fire', 'gem', 'altar'].includes(k) && find(k)) continue;
+    if (k === 'cannon' && g.b.filter(b=>b.k===k).length>=3 || !cost.length || ['med', 'fire', 'gem', 'altar','forge'].includes(k) && find(k)) continue;
     let lock = base().lv < lv;
     s += btn('<div>' + img(icon || k) + ' ' + name + '</div>', "plan('" + k + "')", lock ? 'Палатка ур. ' + lv : price(cost), lock || !can(cost));
   }

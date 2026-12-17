@@ -36,8 +36,13 @@ Promise.all(Object.entries(src).map(async ([k, url]) => {
   start();
   world();
   icons();
+  expansionArt();
   skyArt();
   showTitle();
   setInterval(save, 4000);
+  setInterval(soundtrack,240);
   requestAnimationFrame(loop);
+}).catch(error=>{
+  console.error(error);
+  $('intro').innerHTML='<p>Не удалось загрузить игру. Проверьте соединение.</p><button onclick="location.reload()">Загрузить снова</button>';
 });

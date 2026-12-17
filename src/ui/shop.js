@@ -7,10 +7,10 @@ function shop(tab = 0) {
     const level = profile.levels[p.key] || 0;
     const cost = perkPrice(p.key, level);
     const maxed = level >= p.cap;
-    const later = tab === 1 && p.key !== 'fire';
-    return '<div class="perk">' + img(p.icon) + '<div><strong>' + p.title + '</strong> <i>' + level + ' / ' + p.cap + '</i><small>' + p.effect + (later ? ' · в запас' : '') + '</small></div>' + btn(maxed ? 'Макс.' : cost + ' <b>◆</b>', "buyPerk('" + p.key + "')", '', maxed || cost > profile.diamonds, 'primary') + '</div>';
+
+    return '<div class="perk">' + img(p.icon) + '<div><strong>' + p.title + '</strong> <i>' + level + ' / ' + p.cap + '</i><small>' + p.effect + '</small></div>' + btn(maxed ? 'Макс.' : cost + ' <b>◆</b>', "buyPerk('" + p.key + "')", '', maxed || cost > profile.diamonds, 'primary') + '</div>';
   }).join('');
-  chooseScreen('shop', '<section class="shopbox"><header>' + btn('‹ Меню', 'showTitle()') + '<strong>Улучшения</strong><b>◆ ' + profile.diamonds + '</b></header>' + '<nav>' + ['Шаман и деревня', 'Стихии', 'Ресурсы'].map((n, i) => btn(n, 'shop(' + i + ')', '', false, i === tab ? 'primary' : '')).join('') + '</nav>' + '<div id="perkList">' + rows + '</div><footer>' + (!storageOK ? 'Хранилище недоступно. Прогресс действует до закрытия страницы.' : tab === 1 ? 'Сейчас доступен огонь. Бонусы других стихий сохранятся до их открытия.' : 'Постоянные бонусы вступают в силу с новой игры.') + '</footer></section>');
+  chooseScreen('shop', '<section class="shopbox"><header>' + btn('‹ Меню', 'showTitle()') + '<strong>Улучшения</strong><b>◆ ' + profile.diamonds + '</b></header>' + '<nav>' + ['Шаман и деревня', 'Стихии', 'Ресурсы'].map((n, i) => btn(n, 'shop(' + i + ')', '', false, i === tab ? 'primary' : '')).join('') + '</nav>' + '<div id="perkList">' + rows + '</div><footer>' + (!storageOK ? 'Хранилище недоступно. Прогресс действует до закрытия страницы.' : tab === 1 ? 'Выберите любую из шести стихий при старте нового матча.' : 'Постоянные бонусы вступают в силу с новой игры.') + '</footer></section>');
   if (scroll) $('perkList').scrollTop = scroll;
 }
 
