@@ -16,21 +16,32 @@ const legacy='crown:'+scope+':atlas-1';
 const keys=[legacy,'crown:https://example.test/other/:atlas-1','village-progress'];
 const deleted=[];
 const caches={keys:async()=>keys,delete:async key=>deleted.push(key)};
-let removed=0;
-const registration={scope,active:{scriptURL:scope+'sw.js'},unregister:async()=>removed++};
-const navigator={serviceWorker:{getRegistrations:async()=>[registration,{...registration,scope:scope+'other/'}]}};
+const registration={scope};
+let registered=false;
+const navigator={serviceWorker:{register:async (url,options)=>{
+  assert.equal(url,scope+'sw.js');
+  assert.equal(options.scope,scope);
+  registered=true;
+}}};
 const migration=html.match(/src="(.+?migrate\.[a-f0-9]+\.js)"/)[1];
 await runInNewContext(read('play/'+migration),{window:{caches},caches,navigator,URL,location:{href:scope+'play/'}});
 assert.deepEqual(deleted,[legacy]);
-assert.equal(removed,1);
+assert(registered);
 const listeners={},moved=[];
 const windows=['?v=old','index.html','classic.html','play/','other/'].map(path=>({url:scope+path,navigate:url=>moved.push(url)}));
 const self={registration,location:new URL(scope),clients:{claim:async()=>{},matchAll:async()=>windows},addEventListener:(name,fn)=>listeners[name]=fn};
-runInNewContext(read('sw.js'),{self,URL,caches});
+runInNewContext(read('sw.js'),{self,URL,caches,Response});
 let pending;
 listeners.activate({waitUntil:p=>pending=p});
 await pending;
-assert.equal(removed,2);
+
 assert.deepEqual(deleted,[legacy,legacy]);
 assert.deepEqual(moved,Array(3).fill(scope+'play/'));
 console.log('OK: installed app, entry routes, scope isolation and migration');
+
+for (const path of ['','?v=old','index.html','classic.html','play/','other/']) {
+  let response;
+  listeners.fetch({request:{mode:'navigate',url:scope+path},respondWith:r=>response=r});
+  if (path.endsWith('/')) assert.equal(response,undefined);
+  else assert.equal(response.headers.get('Location'),scope+'play/');
+}

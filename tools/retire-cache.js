@@ -1,20 +1,23 @@
-// Migration for browsers still registered at the original scope. No fetch handler.
+// Forward legacy navigations only. Game assets always use normal browser networking.
+const scope = self.registration.scope;
+const play = new URL('play/', scope).href;
+const entries = ['', 'index.html', 'classic.html'].map(path => new URL(path, scope).pathname);
+function legacy(url) {
+  const page = new URL(url);
+  return page.origin === self.location.origin && entries.includes(page.pathname);
+}
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('fetch', event => {
+  if (event.request.mode === 'navigate' && legacy(event.request.url)) {
+    event.respondWith(Response.redirect(play,302));
+  }
+});
 self.addEventListener('activate', event => event.waitUntil((async () => {
-  const scope = self.registration.scope;
-  const prefix = 'crown:' + scope + ':';
-  const play = new URL('play/', scope).href;
-  const entries = ['', 'index.html', 'classic.html'].map(path => new URL(path, scope).pathname);
   await self.clients.claim();
   const windows = await self.clients.matchAll({type:'window'});
-  try {
-    const names = await caches.keys();
-    await Promise.all(names.filter(name => name.startsWith(prefix)).map(name => caches.delete(name)));
-  } finally {
-    await self.registration.unregister();
-    await Promise.allSettled(windows.filter(client => {
-      const url = new URL(client.url);
-      return url.origin === self.location.origin && entries.includes(url.pathname);
-    }).map(client => client.navigate(play)));
-  }
+  const prefix = 'crown:' + scope + ':';
+  await Promise.allSettled([
+    ...windows.filter(client => legacy(client.url)).map(client => client.navigate(play)),
+    caches.keys().then(keys => Promise.all(keys.filter(name => name.startsWith(prefix)).map(name => caches.delete(name))))
+  ]);
 })()));
