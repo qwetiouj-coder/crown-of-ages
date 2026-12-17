@@ -8,9 +8,13 @@ function pop(a, str, color) {
   });
 }
 
-function hit(a, d) {
+function hit(a, d, attacker) {
+  if(a===g.h&&a.water>g.time){
+    if(attacker?.v!=null&&rankOf(7)>=2)hit(attacker,5*elementalPower('water'));
+    return;
+  }
   if (a.hp <= 0 || a.safe > 0) return;
-  if(a.cursed>g.time)d*=1.2;
+  if(a.cursed>g.time)d*=a.hex?1.25:1.2;
   if (a === g.h) d *= 1 - bonus('armor');
   if (g.easy && a.v == null) d *= .35;
   if (a.shield) {
@@ -42,7 +46,7 @@ function bolt(a, b, d, color) {
     color,
     t: .19
   });
-  hit(b, d);
+  hit(b, d, a);
 }
 
 function attack(a, dt) {
@@ -68,6 +72,8 @@ function enemy(e, dt) {
   d *= e.mul;
   if(e.trait===1)speed*=1.25;
   if(e.chill>g.time)speed*=.6;
+  else if(e.damp>g.time)speed*=.7;
+  else if(e.heavy>g.time)speed*=.8;
   if(e.trait===3 && (e.healAt||0)<=g.time){
     const ally=near(e,g.e.filter(u=>u!==e&&u.hp>0&&u.hp<u.m&&dist(e,u)<=3));
     if(ally)ally.hp=min(ally.m,ally.hp+ally.m*.05);

@@ -51,6 +51,7 @@ function interact(a) {
   if (!inReach(a)) return approach(a);
   preferred = a;
   walk = null;
+  if(a.k==='gem'&&crystalReady())return openCrystal();
   if (a.guest) return guest();
   if (a.v != null) return msg('Удерживайте «Рубить» · ' + (4 - (g.forest[a.id]?.hits || 0)) + ' уд.');
   info(a.id);

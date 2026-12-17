@@ -12,13 +12,18 @@ function menu(title, s, lock = false) {
   pause();
   place = '';
   $('modal').hidden = false;
+  $('panel').className='';
   $('panel').innerHTML = '<h2>' + title + (lock ? '' : btn('×', 'closeMenu()')) + '</h2>' + s;
   $('panel').scrollTop = 0;
 }
 
 function closeMenu() {
   if (g.end) return result();
+  const resume=$('panel').className==='crystalChoice'&&resumeAfterChoice;
+  resumeAfterChoice=false;
+  $('panel').className='';
   $('modal').hidden = true;
+  if(resume&&paused&&!document.hidden)toggle();
   hud();
   save();
 }
@@ -46,7 +51,7 @@ function info(id) {
   if (k === 'base') s += btn('Умения', 'magic()') + btn('Усилить шамана', 'boost()') + btn('Строительство', 'build()');
   if(k==='altar')s+=btn('Вторая стихия','altar()');
   if(k==='forge'||k==='fire')s+=btn('Снаряжение','inventory()');
-  if (k === 'gem') s += btn('Изучить умение', 'magic()');
+  if (k === 'gem') s += btn('Улучшения · '+costSkill()+' душ','visitCrystal()',availableSkills().length?'Выберите одну из двух карт':'Все улучшения получены',!crystalReady());
   if(k==='cannon')s+='<p>Урон '+(18+g.wave)+' · дальность 7 · один выстрел за 1,2 с.</p>';
   if (k === 'home') s += '<p>Мест занято — ' + g.p.filter(p => p.home === id).length + ' / ' + b.lv + '</p>' + btn('Жители', 'people()');
   if (k === 'med') s += '<p>Коек — ' + b.lv * 2 + '. После боя раненые сами придут сюда. Лечение бесплатное.</p>';

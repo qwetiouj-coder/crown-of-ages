@@ -3,7 +3,7 @@ perk('scythe',0,'Коса','build','Добавляет косу в добычу'
 perk('prism',0,'Боевой кристалл',28,'Добавляет взрывной кристалл в добычу',1,25,1);
 
 function runDefaults(){
-  return {seed:1+F(Math.random()*2147483645),elements:[0],allies:[],fields:[],
+  return {abilityRev:2,seed:1+F(Math.random()*2147483645),elements:[0],allies:[],fields:[],
     bag:[],worn:Array(5).fill(null),deaths:0,lost:0,bossKills:0};
 }
 const qualities=['Обычный','Редкий','Эпический','Легендарный'];
@@ -30,7 +30,8 @@ function weaponStats(){
   return a?[gearValue(4),...weapons[a.type].slice(2)]:[8,.8,5];
 }
 function strike(h,b,w){
-  const a=g.worn[4],d=(w[0]+bonus('staff'))*power();
+  const skin=h.skin>g.time?3+2*(rankOf(14)>=2)+5*(rankOf(14)===5):0;
+  const a=g.worn[4],d=(w[0]+skin+bonus('staff'))*power();
   const color=a?spellColors[a.el]:'#fff5a1';
   h.cast=g.time+.18;
   for(const e of g.e){

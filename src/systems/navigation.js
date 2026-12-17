@@ -38,6 +38,7 @@ function move(a, t, v) {
     z = min(1, v / d);
   if (!block(a.x + x * z, a.y)) a.x += x * z;
   if (!block(a.x, a.y + y * z)) a.y += y * z;
+  if(x||y)a.facing=Math.atan2(y,x);
   a.walk = g.time + .13;
   if (abs(x) > .01) a.flip = x < 0;
 }

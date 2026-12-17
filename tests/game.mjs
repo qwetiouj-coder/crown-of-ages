@@ -196,6 +196,63 @@ function expansion(){
     assert.equal(g.cleared,1);assert.equal(g.kills,6);
   }
   console.log('OK: natural first wave, six schools, no manual kills');
+
+  start();screenMode='';g.started=true;paused=false;g.skill[0]=1;g.slots=[0];g.r[4]=10;
+  openCrystal();assert(!g.offers,'no remote purchases');
+  Object.assign(g.h,entry(find('gem')));
+  g.r[4]=9;openCrystal();assert(!g.offers);
+  g.r[4]=10;openCrystal();
+  assert.equal(new Set(g.offers).size,2);assert(g.offers.some(i=>!g.skill[i]));
+  assert(!g.offers.includes(3));assert(paused);assert.equal(g.r[4],10);
+  const pair=g.offers.join();
+  closeMenu();assert(!paused);
+  g=parseArchive(localStorage[archiveKey]).run;gridSet();openCrystal();
+  assert.equal(g.offers.join(),pair);
+  const next=g.offers[0];learn(next);learn(next);
+  assert.equal(g.r[4],0);assert.equal(g.buys,1);assert.equal(costSkill(),18);
+  assert.equal(g.skill.reduce((a,b)=>a+b),2);
+  g.skill.fill(6);g.skill[1]=2;g.cool[1]=1.5;g.r[4]=100;
+  openCrystal();assert.equal(g.offers.join(),'1');learn(1);assert.equal(g.cool[1],.5);
+  g.skill[1]=6;assert(!crystalReady());
+  const old=JSON.parse(localStorage[archiveKey]);
+  delete old.run.abilityRev;old.run.orbit={age:1};old.run.balls=[{}];
+  const migrated=parseArchive(JSON.stringify(old)).run;
+  assert.equal(migrated.abilityRev,2);assert.equal(migrated.balls.length,0);assert(!migrated.orbit);
+  console.log('OK: crystal range, price, saved offers, cooldown fraction and migration');
+
+  for(let k=0;k<6;k++)for(let level=1;level<=6;level++){
+    start();g.started=true;g.seed=121+k;g.elements=[k];g.slots=[0,1,2,3].map(i=>4*k+i);
+    for(const i of g.slots){
+      assert.equal(upgrades[i].length,5);
+      g.skill[i]=level;assert(Number.isFinite(cooldown(i)));
+    }
+    for(let n=0;n<6;n++)g.e.push({uid:n+1,hp:5000,m:5000,x:24+n/2,y:19+n/3,v:0});
+    for(let n=0;n<180;n++){
+      g.time+=.05;g.cool=g.cool.map(x=>max(0,x-.05));autoFire(.05);spells(.05);
+      if([2,62,165].includes(n))draw();
+      if(n===62){
+        g=parseArchive(JSON.stringify({profile,run:g})).run;gridSet();
+      }
+    }
+    assert(g.e.every(e=>Number.isFinite(e.hp)));
+    assert(g.e.some(e=>e.hp<5000));
+  }
+  console.log('OK: all 24 spells at base and five upgrade ranks, mid-cast restore');
+  start();g.skill[1]=6;g.slots=[1];
+  const dummy={x:g.h.x+2,y:g.h.y,hp:500,m:500,v:0,uid:1};
+  g.e=[dummy];autoFire(.05);assert.equal(g.balls.length,1);
+  for(let n=0;n<60;n++)projectiles(.05);
+  assert.equal(dummy.hp,452);assert(g.balls[0].returning);
+  for(let n=0;n<60;n++)projectiles(.05);
+  assert.equal(dummy.hp,404);assert.equal(g.balls.length,0);
+  g.slots=[0,2,3];g.skill.fill(6);
+  for(let n=0;n<102;n++){
+    g.time+=.05;autoFire(.05);
+    if(n===0){assert.equal(orbitCount(),4);assert(g.fields.some(f=>f.i===2));assert(dummy.stun>g.time);}
+    if(n===59)assert.equal(g.columns.filter(o=>o.kind==='burst').length,4);
+  }
+  assert(g.columns.some(o=>o.kind==='pulse'));
+  console.log('OK: returning fireball, four blasts, stun, pool and aura pulse');
 }
 elements.map.getContext=()=>new Proxy({createRadialGradient(){return {addColorStop(){}}},drawImage(a){assert(a)}},{get:(t,k)=>t[k]??(()=>{})});
 runInNewContext(code+'\n('+expansion.toString()+')()',{...context});

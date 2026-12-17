@@ -47,9 +47,7 @@ function draw() {
     let f = g.forest[a.id];
     if (f?.cut) {
       shadow(x, y, 6);
-      rect(x - 5, y - 6, 10, 6, '#54382b');
-      rect(x - 4, y - 6, 8, 4, '#ae6941');
-      rect(x - 4, y - 7, 8, 3, '#f8bf71');
+      sprite('stumps',x-8,y-14,a.id%2);
       continue;
     }
     if (f?.shake > g.time) x += R(2 * Math.sin((f.shake - g.time) * 62));
@@ -60,14 +58,16 @@ function draw() {
       C.globalAlpha = 1;
     });
   }
-  if(!prefs.low)flames();
+  crystalPrompt();
+  flames();
   raidEffects();
   marks = [];
   for (let b of g.b) {
     let x = b.x * 16,
       y = (b.t + b.d) * 16,
       k = b.k,
-      a = A[defs[k][6] || k],
+      skin = k==='base'&&b.lv>1?k+min(4,b.lv):b.lv>1&&A[k+'2']?k+'2':defs[k][6]||k,
+      a = A[skin],
       w = {
         base: 64,
         gem: 24,
@@ -79,7 +79,7 @@ function draw() {
       d = R(w * a.height / a.width),
       bot = y + ({
         home: 6,
-        base: 8,
+        base: b.lv===1?8:2,
         gem: 6,
         wood: 6,
         rock: 1
@@ -92,13 +92,10 @@ function draw() {
     }
     item(x, y - 2, () => {
       if(k==='wall'||k==='stone'){
-        for(const [dx,dy] of [[1,0],[0,1]]){
-          const adjacent=block(b.x+dx,b.y+dy);
-          if(adjacent?.k===k){
-            rect(x-3,y-14,6+dx*16,6+dy*16,dark);
-            rect(x-2,y-13,4+dx*16,3+dy*16,k==='stone'?'#938c91':'#bc8051');
-          }
-        }
+        wallTile(k,x,y,wallMask(b));
+        marks.push({x:x-8,y:y-21,w:16,h:20,id:b.id});
+        bar(b,x,y-24,14);
+        return;
       }
       if (k === 'gem') {
         let glow = C.createRadialGradient(x, y - 23, 2, x, y - 23, 22);
@@ -107,7 +104,16 @@ function draw() {
         rect(x - 23, y - 46, 46, 46, glow);
       }
       shadow(x, y - 3, w * .42);
-      C.drawImage(a, x - w / 2, bot - d, w, d);
+      if(k==='fire')sprite('fireSheet',x-24,y-46,F(g.time*7)%4);
+      else C.drawImage(a,x-w/2,bot-d,w,d);
+      if(k==='cannon'){
+        C.save();C.translate(x,y-17);C.rotate(b.angle||0);C.drawImage(A.barrel,-16,-20);C.restore();
+      }
+      if(k==='mill')sprite('logs',x+2,y-14,b.lv>1?0:1);
+      if(k==='gem'){
+        const frame=F(clock*9)%21;
+        if(frame>0&&frame<5)sprite('glint',x-8,y-37,frame);
+      }
       marks.push({
         x: x - w * .36,
         y: bot - d * .78,
@@ -115,16 +121,6 @@ function draw() {
         h: d * .74,
         id: b.id
       });
-      if (k === 'gem') for (let j = 0; j < 5; j++) rect(x + Math.cos(j * 11 + g.time) * 11, y - 8 - (clock * 8 + j * 7) % 34, 1, 2, '#bfffff');
-      if(b.lv>1){
-        const color=['',teal,'#4fc3aa','#74adff',gold][b.lv];
-        for(const sign of [-1,1]){
-          rect(x+sign*(w/3)-1,bot-19,2,18,dark);
-          rect(x+sign*(w/3)-3,bot-18,6,8,color);
-          rect(x+sign*(w/3)-1,bot-16,2,4,cream);
-        }
-      }
-      if (b.lv > 1) rect(x - 4, y - 4, b.lv * 2, 2, gold);
       bar(b, x, bot - d + 3, 28);
     });
   }
@@ -133,9 +129,10 @@ function draw() {
       y = R(a.y * 16 + 5),
       player = a === h,
       j = player ? -1 : a.v != null ? 5 + a.v : a.j,
-      f = a.walk > g.time ? F(g.time * 9) % 2 : 0,
-      w = j===11?48:isBoss(a.v)?32:j===14||j===15?24 : player ? 21 : 17,
-      d = R(w * 4 / 3);
+      f = a.walk>g.time?F(g.time*8)%4:1,
+      key = 'walk'+([14,8,12][j-15]??j),
+      row = j===13&&a.facing!=null?[2,0,1,3][(R(a.facing*2/Math.PI)+4)%4]:0,
+      [,,w,d]=atlasCells[key];
     item(x, y, () => {
       if (player) {
         ring(x, y - 4, 10, '#fff6b8');
@@ -145,7 +142,7 @@ function draw() {
       C.save();
       C.translate(x, y);
       if(a.hit>g.time-.12)C.translate(1,-1);
-      if (a.flip) C.scale(-1, 1);
+      if(a.airborne>g.time)C.translate(0,-R(12*Math.sin(Math.PI*(a.airborne-g.time)/1.4)));
       if (player && h.safe) C.globalAlpha = .65;
       if(a.harvest>g.time){
         C.save();C.translate(5,-9);C.rotate(1.1*(a.harvest-g.time));
@@ -160,14 +157,15 @@ function draw() {
         rect(-2, -12, 5, 3, '#e1e3cc');
         C.restore();
       }
-      C.drawImage(A['p' + j + '_' + f], -F(w / 2), -d - f, w, d);
+      sprite(key,-w/2,2-d,f,row);
+      if(a.source!=null)rect(-3,-d,6,2,teal);
       C.restore();
       if(a.cast>g.time)ring(x+7,y-14,4,spellColors[g.elements[0]]);
       if(a.elite)popText(['◆','»','!','+'][a.trait]||'★',x,y-d-6,gold);
       if(a.rank)rect(x-2,y-d-8,4,3,a.rank===2?gold:teal);
       if(a.burn>0||a.chill>g.time||a.cursed>g.time||a.stun>g.time)
         rect(x-4,y-d-6,8,2,a.stun>g.time?gold:a.chill>g.time?'#77dfff':a.cursed>g.time?'#de6eff':'#ff733a');
-      if (a.shield) ring(x, y - 11, 13, teal);
+      if (a.shield||a.water>g.time) ring(x, y - 11, 13, teal);
       if (a.guest && a !== focusObj) popText('!', x, y - d, cream);
       if (a.id || a.guest) marks.push({
         x: x - 8,

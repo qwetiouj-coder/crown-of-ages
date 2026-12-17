@@ -22,7 +22,7 @@ function step(dt) {
   } else {
     let x = +(keys.KeyD || keys.ArrowRight || 0) - (keys.KeyA || keys.ArrowLeft || 0) + (stick?.x || 0),
       y = +(keys.KeyS || keys.ArrowDown || 0) - (keys.KeyW || keys.ArrowUp || 0) + (stick?.y || 0),
-      v = dt * 3 * (1 + bonus('speed')+gearValue(3)/100+(h.wind>g.time?.25:0) + .08 * g.buff[2]) * (h.slow ? .8 : 1);
+      v = dt * 3 * (1 + bonus('speed')+gearValue(3)/100+(h.wind>g.time?(rankOf(10)>=4?.35:.25):0) + .08 * g.buff[2]) * (h.slow ? .8 : 1);
     if (x || y) {
       preferred = null;
       move(h, {
@@ -63,7 +63,7 @@ function step(dt) {
     if ((o.t -= dt) > 0) return true;
     if(o.cone){breath(o,dt);return o.life>0;}
     let list = [...living(),...g.allies, ...g.b.filter(b => !natural(b))].filter(a => gap(o, a) <= o.r);
-    for (let a of list) hit(a, o.damage||25);
+    for (let a of list) hit(a, o.damage||25,g.e.find(e=>e.uid===o.boss));
     fx.push({
       ...o,
       t: .3,
@@ -73,6 +73,10 @@ function step(dt) {
   });
   g.e = g.e.filter(e => {
     if (e.hp > 0) return true;
+    if(e.hex===5&&e.cursed>g.time){
+      const t=near(e,targetsAt(e,2).filter(u=>!(u.cursed>g.time)));
+      if(t){t.hex=5;t.cursed=g.time+3;}
+    }
     if(e.trait===2)g.events.push({x:e.x,y:e.y,t:1,r:1.5,damage:15*e.mul});
     if(isBoss(e.v)){g.bossKills++;loot(true);}
     g.kills++;

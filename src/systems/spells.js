@@ -1,134 +1,164 @@
 const spellColors=['#ff8439','#62cbff','#8dffdc','#e9b068','#cb95ff','#ffef96'];
-const combos=[[1,9,'Огненный смерч','Вихрь поджигает врагов'],[8,5,'Грозовая туча','Молния бьёт до 4 целей и вдвое сильнее по мокрым'],[5,13,'Болото','За волной остаётся исцеляющая топь'],[13,17,'Некрополь','Смертельное землетрясение призывает скелетов'],[19,23,'Затмение','Живые тени усиливают суд'],[1,21,'Священное пламя','Сквозной шар лечит союзников']];
+const combos=[
+  [1,9,'Огненный смерч','Вихрь поджигает врагов'],
+  [8,5,'Грозовая туча','Молния получает ещё одну цель и удваивает урон по мокрым'],
+  [5,13,'Болото','Волна оставляет исцеляющую топь'],
+  [13,17,'Некрополь','Смертельное землетрясение призывает скелетов'],
+  [19,23,'Затмение','Дракон тьмы усиливает солнечные лучи на 25%'],
+  [1,21,'Священное пламя','Сквозной шар лечит союзников']
+];
 const active=i=>g.slots.includes(i);
-for(const [name,delay,effect] of [
-  ['Ледяной шип',4,'16 урона и замедление на 3 с'],
-  ['Волна',10,'22 урона, отбрасывание и мокрота в конусе'],
-  ['Дождь',18,'5 с лечит союзников на 4 HP/с и смачивает врагов'],
-  ['Буря',32,'5 с наносит 10 урона/с и замедляет врагов'],
-  ['Молния',5,'18 урона с переходом на две соседние цели'],
-  ['Вихрь',12,'3 с стягивает врагов и наносит 6 урона/с'],
-  ['Порыв',14,'Отбрасывает врагов и ускоряет шамана на 25% на 4 с'],
-  ['Гроза',32,'5 раз бьёт до трёх врагов по 16 урона'],
-  ['Валун',5,'22 урона, оглушает на 0,6 с'],
-  ['Землетрясение',12,'28 урона и замедление в радиусе 2,5'],
-  ['Каменная кожа',18,'60 щита на 6 с для повреждённого здания или палатки'],
-  ['Голем',35,'Призывает защитника с 160 HP на 15 с'],
-  ['Тёмная стрела',4,'18 урона, возвращает 20% снятых HP'],
-  ['Бездна',10,'4 с наносит 8 урона/с в радиусе 2,5'],
-  ['Проклятие',16,'Повышает входящий урон врагов на 20% на 5 с'],
-  ['Тени',35,'Три тени с 35 HP сражаются 12 с'],
-  ['Луч',5,'20 урона всем врагам на линии длиной 6'],
-  ['Вспышка',12,'24 урона и лечение на 15 HP в радиусе 2,5'],
-  ['Благословение',18,'35 щита союзникам и зданиям рядом на 6 с'],
-  ['Суд',32,'После 1 с наносит 65 урона и лечит на 25 HP']
-]){
-  sk.push(name);cd.push(delay);desc.push(effect+' · каждые '+delay+' с');
+const targetsAt=(p,r)=>g.e.filter(e=>e.hp>0&&dist(e,p)<=r);
+function pickTargets(n,r=9,random=true){
+  const pool=targetsAt(g.h,r),out=[];
+  if(!random)return pool.sort((a,b)=>dist(g.h,a)-dist(g.h,b)).slice(0,n);
+  while(pool.length&&out.length<n)out.push(pool.splice(rand(pool.length),1)[0]);
+  return out;
 }
 function mend(center,r,n){
   for(const a of [...living(),...g.allies])if(a.hp>0&&dist(a,center)<=r)a.hp=min(a.m,a.hp+n);
 }
-function barrier(a,n){
-  a.shield=max(a.shield||0,n);a.until=g.time+6;
+function barrier(a,n,t){
+  if(!a)return;
+  a.shield=max(a.shield||0,n);a.until=g.time+t;
 }
 function summon(i,count,life,hp,speed,d,rate){
   g.allies=g.allies.filter(a=>a.source!==i);
-  while(count-->0)g.allies.push({source:i,x:g.h.x,y:g.h.y,hp,m:hp,speed,d,rate,cd:0,life,j:i===15?15:i===19?16:17});
+  while(count-->0)g.allies.push({source:i,x:g.h.x,y:g.h.y,hp,m:hp,speed,d,rate,cd:0,life,j:i===15?15:17});
+}
+function pushAway(e,p,d){
+  if(isBoss(e.v))return;
+  const a=Math.atan2(e.y-p.y,e.x-p.x);
+  for(let left=d;left>1e-8;left-=.2){
+    const step=min(.2,left),x=e.x+Math.cos(a)*step,y=e.y+Math.sin(a)*step;
+    if(block(x,y))break;
+    e.x=x;e.y=y;
+  }
+  e.next=null;
+}
+function stun(e,t){
+  if(isBoss(e.v)){e.heavy=g.time+t;return false;}
+  if((e.stun||-2)+1>g.time)return false;
+  e.stun=g.time+t;return true;
+}
+function ripple(i,p,r){
+  fx.push({x:p.x,y:p.y,r,t:.36,color:spellColors[F(i/4)]});
+}
+function makeField(i,p,t,r,data={}){
+  const f={i,x:p.x,y:p.y,t,r,color:spellColors[F(i/4)],...data};
+  g.fields.push(f);
+  return f;
+}
+function iceSpike(e,l,d){
+  hit(e,d);
+  if(stun(e,1.4))e.airborne=g.time+1.4;
+  if(l>=4)for(const t of targetsAt(e,1.2))if(t!==e)hit(t,d/2);
+  makeField(4,e,.45,.45);
+}
+function ricochet(i,a,l,power){
+  const lightning=i===8,chain=new Set();
+  const maxHits=lightning?3+active(5)+(l>=2):2+(l>=2);
+  const d=power*(18+5*(l>=1)+5*(l>=(lightning?4:2)));
+  let from=g.h,angle=0;
+  while(a&&chain.size<maxHits){
+    angle=Math.atan2(a.y-from.y,a.x-from.x);
+    bolt(from,a,d*(lightning?.7**chain.size*(active(5)&&a.wet>g.time?2:1):1),spellColors[F(i/4)]);
+    chain.add(a);from=a;a=near(from,targetsAt(from,3).filter(e=>!chain.has(e)));
+  }
+  if(lightning&&l===5){
+    ripple(i,from,1);
+    for(const t of targetsAt(from,1))hit(t,10*power);
+  }else if(!lightning&&l>=4){
+    for(const sign of [-1,1])shoot(i,from,angle+sign*.8,10,5,.55,d/2,l);
+  }
+}
+function airStrike(l,power){
+  const strike=e=>{
+    hit(e,[15,25,30,30,35,40][l]*power);
+    if(l>=2)pushAway(e,g.h,1);
+    ripple(11,e,.6);
+    return e.hp<=0;
+  };
+  const kills=pickTargets(1+(l>=1)+(l>=4)).map(strike);
+  if(l===5&&kills.includes(true)){
+    const [x,X,y,Y]=cameraBounds();
+    for(const e of g.e)if(e.hp>0&&e.x>=x&&e.x<=X&&e.y>=y&&e.y<=Y)strike(e);
+  }
 }
 function cast(i,a){
-  const h=g.h,school=F(i/4),color=spellColors[school],mult=.75+.25*g.skill[i];
-  const power=elementalPower(ELEMENTS[school][0])*mult;
-  const nearby=(p,r)=>g.e.filter(e=>e.hp>0&&dist(e,p)<=r);
-  const area=(seconds,r,center=a,id=i)=>g.fields.push({i:id,x:center.x,y:center.y,r,t:seconds,power,next:0,color});
-  const ray=(t,d)=>bolt(h,t,d*power,color);
-  const pulse=(p,r)=>fx.push({x:p.x,y:p.y,r,t:.36,color});
-  g.cool[i]=cd[i];tone(350+school*65,.023);
+  const h=g.h,l=rankOf(i),school=F(i/4),power=elementalPower(ELEMENTS[school][0]);
+  const multi=1+(l>=1)+(l>=3),radius=2.5+.5*(l>=2);
+  g.cool[i]=cooldown(i);tone(350+school*65,.023);
   switch(i){
-    case 4:ray(a,16);a.chill=g.time+3;break;
-    case 5:case 10:
-      for(const e of nearby(h,i===5?5:4))if(inCone(h,a,e,5)){
-        if(i===5){ray(e,22);e.wet=g.time+4;}
-        if(!isBoss(e.v))for(let k=0;k<(i===5?5:10);k++)move(e,{x:2*e.x-h.x,y:2*e.y-h.y},.2);
-      }
-      if(i===10)h.wind=g.time+4;
-      if(i===5&&active(13))area(4,2,a,25);
-      pulse(a,1);break;
-    case 6:area(5,2.5,h);break;
-    case 7:area(5,3);break;
-    case 8:{
-      const chain=new Set();
-      let from=h;
-      while(a&&chain.size<(active(5)?4:3)){
-        bolt(from,a,18*power*.7**chain.size*(active(5)&&a.wet>g.time?2:1),color);
-        chain.add(a);from=a;a=near(from,nearby(from,2).filter(e=>!chain.has(e)));
-      }
+    case 4:for(const e of pickTargets(multi))iceSpike(e,l,[16,26,31,36,41,46][l]*power);break;
+    case 5:
+      launchWaves(pickTargets(multi,8,false),l,power);
+      if(active(13))makeField(i,a,4,2,{heal:2});
+      break;
+    case 6:{
+      const t=l>=4?7:5,r=l?3:2.5;
+      makeField(i,h,t,r,{heal:l>=2?5:4,damage:l>=3?2*power:0});
+      if(l===5)makeField(i,a,t,r,{speed:1.2,angle:rand(628)/100,damage:5*power});
       break;
     }
-    case 9:area(3,2);break;
-    case 11:area(5,3);break;
-    case 12:ray(a,22);a.stun=g.time+.6;break;
+    case 7:h.water=g.time+(l>=4?3:l?2.5:2);break;
+    case 8:ricochet(i,a,l,power);break;
+    case 9:makeField(i,a,l>=3?4:3,radius-.5,{damage:(l?8:6)*power,l,power});break;
+    case 10:
+      for(const e of targetsAt(h,4))if(inCone(h,a,e,4)){
+        pushAway(e,h,l?3:2);if(l===5)hit(e,15*power);
+      }
+      h.wind=g.time+(l>=2?5:4);ripple(i,h,4);break;
+    case 11:airStrike(l,power);break;
+    case 12:
+      for(const t of pickTargets(multi)){
+        const r=radius-.5;
+        for(const e of targetsAt(t,r)){
+          hit(e,(22+5*min(l,4))*power);if(l>=4)stun(e,2);
+        }
+        ripple(i,t,r);makeField(i,t,l===5?5:.4,r,{damage:l===5?6*power:0});
+      }
+      break;
     case 13:{
       let killed=false;
-      for(const e of nearby(a,2.5)){hit(e,28*power);e.chill=g.time+3;if(e.hp<=0)killed=true;}
+      for(const e of targetsAt(a,radius)){
+        hit(e,(28+5*(l>=1)+5*(l>=4))*power);e.chill=g.time+3;
+        if(l===5)stun(e,1);
+        if(e.hp<=0)killed=true;
+      }
       if(killed&&active(17))summon(13,2,8,30,2,5,1);
-      pulse(a,2.5);break;
+      ripple(i,a,radius);break;
     }
-    case 14:barrier(g.b.filter(b=>!natural(b)).sort((a,b)=>a.hp/a.m-b.hp/b.m)[0],60*mult);break;
-    case 15:summon(i,1,15,160*mult,1.5,12*power,1.2);break;
-    case 16:{const hp=a.hp;ray(a,18);h.hp=min(h.m,h.hp+.2*(hp-max(0,a.hp)));break;}
-    case 17:area(4,2.5);break;
-    case 18:for(const e of nearby(a,2.5))e.cursed=g.time+5;pulse(a,2.5);break;
-    case 19:summon(i,3,12,35*mult,3,6*power,.8);break;
-    case 20:for(const e of nearby(h,6))if(inCone(h,a,e,6,0)&&abs((e.x-h.x)*(a.y-h.y)-(e.y-h.y)*(a.x-h.x))<=.25*dist(h,a))ray(e,20);break;
-    case 21:for(const e of nearby(a,2.5))hit(e,24*power);mend(a,2.5,15*mult);pulse(a,2.5);break;
-    case 22:for(const t of [...living(),...g.b.filter(b=>!natural(b))])if(gap(h,t)<=2.5)barrier(t,35*mult);pulse(h,2.5);break;
-    case 23:area(1,3);break;
-  }
-}
-function spells(dt){
-  for(const a of [g.h,...g.b,...g.p])if(a.until&&a.until<=g.time){a.shield=0;a.until=0;}
-  if(g.h.hp>0&&g.e.length)for(const i of g.slots){
-    if(i<4||g.cool[i]>0)continue;
-    const r=i===10?4:i===5?5:i===20?6:9;
-    const a=near(g.h,g.e.filter(e=>e.hp>0&&dist(e,g.h)<=r));
-    if(a)cast(i,a);
-  }
-  g.fields=g.fields.filter(f=>{
-    const i=f.i;
-    f.t-=dt;
-    const eclipse=i===23&&g.allies.some(a=>a.source===19&&a.hp>0);
-    const r=f.r+(eclipse?1:0);
-    const targets=g.e.filter(e=>e.hp>0&&dist(e,f)<=r);
-    if(i===23){
-      if(f.t>1e-8)return true;
-      for(const e of targets)hit(e,65*f.power*(eclipse?1.25:1));
-      mend(f,r,25);fx.push({...f,t:.3,r});return false;
+    case 14:{
+      const t=l>=3?8:6,n=l?75:60;
+      barrier(g.b.filter(b=>!natural(b)).sort((a,b)=>a.hp/a.m-b.hp/b.m)[0],n,t);
+      h.skin=g.time+t;if(l===5)barrier(h,n,t);break;
     }
-    if(i===11){
-      if((f.next-=dt)<=1e-8){
-        for(const e of targets.sort((a,b)=>dist(f,a)-dist(f,b)).slice(0,3))bolt(f,e,16*f.power,f.color);
-        f.next=1;
+    case 15:summon(i,l===5?2:1,l>=3?20:15,l?200:160,1.5,(l>=2?16:12)*power,1.2);break;
+    case 16:for(const t of pickTargets(multi,9,false))ricochet(i,t,l,power);break;
+    case 17:makeField(i,a,l>=3?5:4,radius,{damage:(l?10:8)*power,l});break;
+    case 18:
+      for(const e of targetsAt(a,radius)){e.cursed=g.time+(l>=3?7:5);e.hex=l;}
+      ripple(i,a,radius);break;
+    case 19:case 21:
+      for(let n=0;n<(l===5?2:1);n++){
+        const parts=Array.from({length:4},()=>({x:h.x,y:h.y}));
+        makeField(i,h,l?8:6,.72,{parts,hits:{},damage:(22+l*5)*power,angle:rand(628)/100,speed:3.6,turn:0});
       }
-    }else{
-      if(i===6||i===25)mend(f,r,dt*(i===6?4:2));
-      for(const e of targets){
-        if(i===6||i===7)e.wet=g.time+4;
-        if(i===7||i===25)e.chill=g.time+.25;
-        if(i===9){
-          if(!isBoss(e.v))move(e,f,dt);
-          if(active(1))ignite(e,0);
-        }
-        hit(e,dt*f.power*(i===7?10:i===9?6:i===17?8:0));
+      break;
+    case 20:
+      g.fields=g.fields.filter(f=>f.i!==20);
+      makeField(i,h,l>=2?6:5,l?.6:.32,{damage:(10+2*min(l,2))*power,l});
+      break;
+    case 22:
+      for(const t of [...living(),...g.allies,...g.b.filter(b=>!natural(b))])if(gap(h,t)<=radius){
+        barrier(t,l?45:35,l>=3?8:6);if(l===5&&!t.k)t.hp=min(t.m,t.hp+10);
       }
-    }
-    return f.t>1e-8;
-  });
-  g.allies=g.allies.filter(a=>{
-    if(a.hp<=0||(a.life-=dt)<=0)return false;
-    a.cd-=dt;
-    const t=near(a,g.e.filter(e=>e.hp>0));
-    if(t&&dist(a,t)>.85)go(a,{x:F(t.x)+.5,y:F(t.y)+.5},a.speed*dt);
-    else if(t&&a.cd<=0){bolt(a,t,a.d,teal);a.cd=a.rate;}
-    return true;
-  });
+      ripple(i,h,radius);break;
+    case 23:
+      for(const t of pickTargets(1+(l>=1)+(l>=4))){
+        makeField(i,t,5,l>=3?2.5:2,{damage:(5+(l>=1)+(l>=4))*power,speed:l>=2?.65:0,angle:rand(628)/100,l});
+      }
+      break;
+  }
 }

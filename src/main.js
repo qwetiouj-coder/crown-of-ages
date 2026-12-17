@@ -31,12 +31,12 @@ Promise.all(Object.entries(src).map(async ([k, url]) => {
   A[k] = a;
 })).then(() => {
   sprites();
+  icons();
+  expansionArt();
   resize();
   restoreProfile();
   start();
   world();
-  icons();
-  expansionArt();
   skyArt();
   showTitle();
   setInterval(save, 4000);

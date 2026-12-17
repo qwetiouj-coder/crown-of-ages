@@ -30,8 +30,14 @@ function parseArchive(text){
       r.b.some(b=>!Object.hasOwn(defs,b.k)||![b.l,b.t,b.id,b.w,b.d,b.lv].every(Number.isInteger)||b.w!==defs[b.k][1]||b.d!==defs[b.k][2])||
       r.p.some(p=>!Number.isInteger(p.id)||!Array.isArray(p.skill)||!jobs[p.j])||
       [...r.e,...r.q].some(e=>!Number.isInteger(e.v)||!stats[e.v]))throw Error('Матч');
+    if(r.abilityRev!==2){
+      // Keep owned skills, slots and currency, discard incompatible transient effects.
+      Object.assign(r,{offers:null,orbit:null,balls:[],columns:[],fields:[],allies:[],abilityRev:2});
+    }
     for(const [k,v] of Object.entries(runDefaults()))r[k]??=v;
     for(const k of ['skill','cool'])r[k]=Array.from({length:24},(_,i)=>r[k][i]||0);
+    if(r.skill.some(n=>!Number.isInteger(n)||n<0||n>6)||
+      r.offers!=null&&(!Array.isArray(r.offers)||r.offers.length>2))throw Error('Способности');
     if(![r.elements,r.worn,r.bag,r.fields,r.allies].every(Array.isArray)||r.worn.length!==5||
       [...r.worn,...r.bag].some(a=>a&&(!ELEMENTS[a.el]||!weapons[a.type]||![a.el,a.slot,a.type,a.q,a.lv].every(Number.isInteger)||a.slot<0||a.slot>4||a.q<0||a.q>3||a.lv<0||a.lv>5))||
       [...r.slots,...(r.offers||[])].some(i=>!Number.isInteger(i)||!sk[i])||

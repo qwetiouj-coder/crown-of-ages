@@ -127,6 +127,7 @@ window.onkeydown = e => {
     e.preventDefault();
     return toggle();
   }
+  if(e.code==='KeyE'&&crystalReady()&&inReach(find('gem')))return interact(find('gem'));
   if (e.code === 'KeyE') hold = true;
   keys[e.code] = 1;
 };

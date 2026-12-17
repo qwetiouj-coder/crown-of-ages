@@ -1,66 +1,47 @@
-function flames() {
-  let h = g.h,
-    x = h.x * 16,
-    y = h.y * 16;
-  if (h.hp > 0 && active(3)) {
-    let gradient = C.createRadialGradient(x, y, 6, x, y, 43);
-    gradient.addColorStop(0, '#ffb53709');
-    gradient.addColorStop(1, '#ff641c55');
-    C.fillStyle = gradient;
-    C.beginPath();
-    C.arc(x, y, 42, 0, 7);
-    C.fill();
-    ring(x, y, 42, '#ffac49c2');
-    for (let i = 0; i < 38; i++) {
-      let t = g.time * 1.6 + i * 1.618,
-        a = i * 2.4 + g.time * .25;
-      rect(x + 41 * Math.sin(a), y + 41 * Math.cos(a) - t % 1 * 6, 1, 2, i % 2 ? gold : '#f86c24');
-    }
-  }
+function fireFrame(key,p,frame,w,h=w,dy=0){
+  sprite(key,p.x*16-w/2,p.y*16-h/2+dy,frame,0,w,h);
 }
-
-function fireFX() {
-  function orb(p) {
-    let x = R(p.x * 16),
-      y = R(p.y * 16 - 7);
-    C.drawImage(A.s0, x - 8, y - 9, 16, 16);
+function flames(){
+  if(g.h.hp>0&&active(3))fireFrame('aura',g.h,F(g.time*7)%4,auraRadius()*36);
+  for(const f of g.fields)if(f.i===2)fireFrame('pool',f,F(g.time*6)%4,f.r*34);
+}
+function fireFX(){
+  const frame=F(g.time*10)%4;
+  if(g.orbit&&g.h.hp>0)for(let i=0;i<orbitCount();i++){
+    const size=rankOf(0)?25:18;
+    fireFrame('sphere',orbitPos(g.h,i),frame,size,size,-6);
   }
-  if (g.orbit && g.h.hp > 0) for (let i = 0; i < 2; i++) {
-    for (let j = 1; j <= 6; j++) {
-      let p = orbitPos(g.h, i, j * .025);
-      rect(p.x * 16 - 2, p.y * 16 - 9, 4 - j * .4, 4 - j * .4, j > 3 ? '#fb542f' : '#ffc23c');
+  for(const b of g.balls){
+    if(b.delay>0)continue;
+    C.save();C.translate(R(b.x*16),R(b.y*16-7));C.rotate(Math.atan2(b.vy,b.vx));
+    if(b.i===1){
+      const size=R(b.r*37);
+      sprite('shot',-size*.7,-size*.3125,frame,0,size,size*.625);
+    }else if(b.i===5){
+      for(const [x,color] of [[-5,'#467bad'],[0,'#68deef'],[3,'#dafff4']]){
+        C.beginPath();C.arc(x-b.r*9,0,b.r*17,-1,1);
+        C.strokeStyle=color;C.lineWidth=x===3?2:5;C.stroke();
+      }
+    }else{
+      rect(-9,-2,11,4,'#53266d');rect(-7,-1,12,2,'#d59efa');
     }
-    orb(orbitPos(g.h, i));
+    C.restore();
   }
-  for (let b of g.balls) {
-    for (let j = 1; j <= 6; j++) rect(b.x * 16 - b.vx * j * 3 - 2, b.y * 16 - b.vy * j * 3 - 9, 5 - j * .6, 5 - j * .6, j > 3 ? '#e3421c' : gold);
-    orb(b);
+  for(const o of g.columns){
+    const n=min(3,F(o.age/o.life*4));
+    if(o.kind==='pillar')fireFrame(o.kind,o,n,o.r*20,o.r*30,-o.r*14);
+    else fireFrame(o.kind,o,n,o.r*34);
   }
-  for (let o of g.columns) {
-    let x = o.x * 16,
-      y = o.y * 16;
-    C.globalAlpha = min(1, (.65 - o.age) * 4);
-    ring(x, y, 32, '#ffdb68');
-    for (let j = -6; j <= 6; j++) {
-      let height = (52 - abs(j) * 4 + 7 * Math.sin(g.time * 26 + j * 7)) * min(1, (o.age + .02) * 7);
-      for (let k = 0; k < 3; k++) rect(x + j * 4 - 2, y - height * (1 - k * .26), 5, height * (1 - k * .26) + 3, ['#e64420', '#ff9623', '#ffe78a'][k]);
-    }
-    for (let j = 0; j < 20; j++) rect(x + Math.sin(j * 23) * 28, y - (j * 37 + o.age * 83) % 65, 2, 3, gold);
-    C.globalAlpha = 1;
-  }
-  for (let e of g.e) if (e.burn > 0 && e.hp > 0) {
-    for (let j = 0; j < 4; j++) {
-      let t = (g.time * 2 + j * .37) % 1;
-      rect(e.x * 16 + 6 * Math.cos(j * 2.4), e.y * 16 - t * 13, 2, 3, t > .4 ? gold : '#ff4720');
-    }
-  }
-  for (let f of fx) if (f.chip) {
-    let u = .5 - f.t;
-    rect(f.x * 16 + f.vx * u, f.y * 16 - 5 - f.vy * u + 76 * u * u, 2, 2, f.color);
+  if(!prefs.low)for(const e of g.e)if(e.burn>0)fireFrame('pillar',e,frame,11,16,-7);
+  for(const f of fx)if(f.chip){
+    const u=.5-f.t;
+    rect(f.x*16+f.vx*u,f.y*16-5-f.vy*u+76*u*u,2,2,f.color);
   }
 }
 
 function markTarget(a, over) {
+  if(a?.k==='gem'&&crystalReady())return;
+
   if (!a) return;
   let tree = a.v != null,
     b = !!a.k,
@@ -118,6 +99,31 @@ function markTarget(a, over) {
 function raidEffects(){
   for(const f of g.fields){
     const x=f.x*16,y=f.y*16,r=f.r*16;
+    if(f.i===2)continue;
+    if(f.parts){
+      for(let k=3;k>=0;k--){
+        const p=f.parts[k],prev=f.parts[k-1];
+        C.save();C.translate(R(p.x*16),R(p.y*16));
+        C.rotate(prev?Math.atan2(prev.y-p.y,prev.x-p.x):f.angle);
+        C.drawImage(A['serpent'+f.i+'_'+k],-8,-8);C.restore();
+      }
+      continue;
+    }
+    if(f.i===20){
+      C.save();C.translate(x,y);C.rotate(f.angle);
+      const start=f.l===5?-96:0;
+      rect(start,-r,96-start,2*r,'#f3c54aa8');rect(start,-2,96-start,4,'#fffada');
+      C.restore();continue;
+    }
+    if(f.i===4){
+      const count=f.ids?16:1;
+      for(let n=0;n<count;n++){
+        const a=n*Math.PI/8,X=x+(f.ids?32:0)*Math.cos(a),Y=y+(f.ids?32:0)*Math.sin(a);
+        for(let j=0;j<5;j++)rect(X-5+j,Y-3*j,10-2*j,4,j>2?'#e7ffff':'#68cfff');
+      }
+      continue;
+    }
+    if(f.i===23){rect(x-8,y-95,16,96,'#fff38c96');rect(x-2,y-95,4,96,'#fffbd9');}
     C.beginPath();C.arc(x,y,r,0,Math.PI*2);C.fillStyle=f.color+'33';C.fill();
     ring(x,y,r,f.color);
     if(!prefs.low)for(let k=0;k<12;k++){

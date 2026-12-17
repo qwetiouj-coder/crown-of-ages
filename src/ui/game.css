@@ -399,7 +399,7 @@ h1 {
   margin:0;
   text-shadow:0 4px #402021,0 6px 12px #371a23
 }
-.rune {
+.brand .rune {
   display:flex;
   align-items:center;
   justify-content:center;
@@ -408,13 +408,13 @@ h1 {
   font-size:clamp(15px,3.8vh,29px);
   margin-bottom:1vh
 }
-.rune:before,.rune:after {
+.brand .rune:before,.rune:after {
   content:'';
   width:13vw;
   height:2px;
   background:linear-gradient(90deg,transparent,#ffd782)
 }
-.rune:after {
+.brand .rune:after {
   transform:rotate(180deg)
 }
 .actions {
@@ -894,3 +894,85 @@ h1 {
  #ui #tools button{padding:4px}
  #intro.title .actions button{font-size:13px;padding:6px 9px}
 }
+
+/* Keep the counters under the wave controls, with no background over the map. */
+#ui #top>.row{gap:4px}
+#ui #res{
+  position:absolute;right:2px;top:calc(var(--s) + 6px);
+  display:flex;align-items:center;gap:6px;min-height:0;
+  color:#fff9de;pointer-events:none;
+  text-shadow:-1px 0 #182723,1px 0 #182723,0 -1px #182723,0 2px #182723,0 1px 3px #14271a
+}
+#ui #res span{gap:1px;font-size:clamp(12px,1.5vw,16px);font-variant-numeric:tabular-nums}
+#ui #res img{width:clamp(17px,2.4vw,25px);height:auto}
+#ui #upgradePrompt{
+  position:fixed;transform:translate(-50%,-100%);pointer-events:auto;
+  padding:0 6px 12px;gap:6px;min-height:38px;white-space:nowrap;
+  font-size:clamp(14px,1.65vw,18px);color:#fff7d3;background:none;box-shadow:none;
+  text-shadow:-1px 0 #183a32,1px 0 #183a32,0 -1px #183a32,0 2px #183a32,0 1px 4px #0e211a
+}
+#upgradePrompt b{color:#c3ffed}
+#upgradePrompt img,.soulPrice img{width:21px;height:21px}
+#upgradePrompt i{
+  position:absolute;left:calc(50% - 8px + var(--point,0px));bottom:1px;border:8px solid transparent;
+  border-top:8px solid #fffbd9;border-bottom:0;filter:drop-shadow(0 2px #15352e);animation:bob .8s infinite alternate
+}
+@keyframes bob{to{transform:translateY(3px)}}
+#modal:has(.crystalChoice){background:#071912a6;overflow:hidden}
+#panel.crystalChoice{
+  width:min(580px,93vw);max-height:96dvh;overflow:visible;
+  background:none;border:none;box-shadow:none;padding:0
+}
+.crystalChoice h2{justify-content:center;position:relative;font-size:clamp(18px,4.6vh,24px);color:#fff1c7;margin:0 0 12px}
+#panel.crystalChoice h2 button{position:absolute;right:0;min-height:32px;padding:3px 12px;box-shadow:none;font-size:24px}
+.runes{display:flex;justify-content:center;gap:clamp(10px,2.8vw,22px)}
+#panel .rune{
+  position:relative;display:block;width:47%;padding:0;background:transparent;
+  box-shadow:none;border:0;text-align:center;align-self:stretch
+}
+.runeBody{
+  display:flex;height:100%;min-height:clamp(186px,55vh,286px);
+  flex-direction:column;gap:clamp(6px,1.9vh,15px);align-items:center;
+  padding:clamp(10px,3vh,24px) 14px;border:2px solid var(--school);border-radius:12px;
+  background:#19332f;box-shadow:inset 0 0 0 4px #132522,0 5px #0c1817;
+  animation:unfold .34s .54s both;overflow:hidden
+}
+#panel .runeBody small{max-width:100%;color:var(--school);font-size:clamp(12px,2.4vh,15px);text-align:center}
+.runeBody strong{font-size:clamp(17px,3.8vh,22px);color:#ffebbb}
+.runeBody img{width:clamp(42px,13vh,76px);height:clamp(42px,13vh,76px)}
+.runeBody span{color:#fff6e2;font:normal clamp(13px,3.4vh,16px)/1.32 Arial;max-width:30ch}
+.soulPrice{margin-top:13px;text-align:center;color:#dcfff8;font-size:15px}
+.orb{
+  position:absolute;top:50%;left:50%;width:26px;height:26px;margin:-13px;
+  background:#ecfff6;border:5px solid var(--school);border-radius:50%;
+  box-shadow:0 0 0 3px #55ecd3,0 0 18px 5px #74fdd8aa;
+  animation:orbFlight .7s both;pointer-events:none
+}
+.rune:first-child{--bend:35px}
+.rune:last-child{--bend:-35px}
+@keyframes orbFlight{
+  0%{transform:translate(var(--fromX),var(--fromY)) scale(.35)}
+  20%{transform:translate(calc(var(--fromX) + var(--bend)),calc(var(--fromY) - 32px))}
+  78%{transform:translate(0,0) scale(1.7);opacity:1}
+  100%{transform:scale(3);opacity:0}
+}
+@keyframes unfold{
+  0%{opacity:0;transform:scale(.13);border-radius:50%}
+  80%{opacity:1;transform:scale(1.025)}
+  100%{transform:scale(1)}
+}
+@media(max-height:345px){
+  .runeBody{padding:8px 10px;gap:5px;min-height:162px}
+  .runeBody img{width:36px;height:36px}
+}
+@media(prefers-reduced-motion:reduce){
+  .runeBody,#upgradePrompt i{animation:none}
+  .orb{display:none}
+}
+
+body:has(.crystalChoice) #ui{visibility:hidden}
+#panel .rune{animation:waitForOrb .72s step-end}
+@keyframes waitForOrb{from{pointer-events:none}to{pointer-events:auto}}
+@media(prefers-reduced-motion:reduce){#panel .rune{animation:none}}
+#ui #play:not(.primary){font-size:0}
+#ui #play:not(.primary)::after{content:"";width:5px;height:16px;border-inline:4px solid currentColor}

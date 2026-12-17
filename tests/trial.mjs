@@ -36,10 +36,6 @@ start();world();
   for(let n=0;n<60000&&!g.end;n++){
     if(!fight()&&g.cleared!==previous){
       previous=g.cleared;changed=n;
-      while(find('gem')&&g.r[4]>=costSkill()){
-        magic();if(!g.offers.length)break;
-        learn(g.offers.find(i=>!g.skill[i])??g.offers[0]);
-      }
       const u=upgrade(base());if(u&&can(u[0]))improve(1);
       if(base().lv>=2&&!find('fire')&&can(defs.fire[4])){place='fire';construct(19,15);}
       if(find('fire')&&!g.charm&&pay([0,0,0,0,15]))g.charm=true;
@@ -59,7 +55,13 @@ start();world();
       if(g.r[3]>=prices[0][g.buff[0]])buyBuff(0);
       closeMenu();paused=false;
     }
-    if(!fight()&&g.guest&&g.guest.j===3&&!g.p.some(p=>p.j===3)&&housing()){
+    if(!fight()&&crystalReady()){
+      if(!inReach(find('gem'))){if(n%10===0)approach(find('gem'));}
+      else{
+        openCrystal();
+        learn(g.offers.find(i=>!g.skill[i])??g.offers[0]);
+      }
+    }else if(!fight()&&g.guest&&g.guest.j===3&&!g.p.some(p=>p.j===3)&&housing()){
       if(inReach(g.guest))recruit();else if(n%10===0)approach(g.guest);
     }
     if(fight()&&n%10===0){

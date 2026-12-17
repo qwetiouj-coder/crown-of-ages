@@ -32,7 +32,7 @@ function inCone(a,t,b,r,cos=.866){
 function breath(o,dt){
   o.life-=dt;
   for(const a of [...living(),...g.allies,...g.b.filter(b=>!natural(b))])
-    if(inCone(o,o.cone,a,o.r))hit(a,15*dt);
+    if(inCone(o,o.cone,a,o.r))hit(a,15*dt,g.e.find(e=>e.uid===o.boss));
 }
 function defenses(dt){
   for(const b of g.b){
@@ -40,6 +40,6 @@ function defenses(dt){
     b.cd=(b.cd||0)-dt;
     if(b.cd>0)continue;
     const e=near(b,g.e.filter(a=>a.hp>0&&dist(a,b)<=7));
-    if(e){bolt(b,e,18+g.wave,'#ffb956');b.cd=1.2;tone(95);}
+    if(e){b.angle=Math.atan2(e.y-b.y,e.x-b.x)+Math.PI/2;bolt(b,e,18+g.wave,'#ffb956');b.cd=1.2;tone(95);}
   }
 }
