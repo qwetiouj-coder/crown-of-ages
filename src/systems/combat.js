@@ -1,0 +1,142 @@
+function pop(a, str, color) {
+  fx.push({
+    x: a.x,
+    y: a.y - 1,
+    str,
+    color,
+    t: .8
+  });
+}
+
+function hit(a, d) {
+  if (a.hp <= 0 || a.safe > 0) return;
+  if (a === g.h) d *= 1 - bonus('armor');
+  if (g.easy && a.v == null) d *= .35;
+  if (a.shield) {
+    let s = min(d, a.shield);
+    a.shield -= s;
+    d -= s;
+  }
+  a.hp -= d;
+  a.hit = g.time;
+  if (d > 2) pop(a, '−' + R(d), '#ffdfad');
+  if (a === g.h) {
+    hold = false;
+    if (a.hp <= 0) {
+      a.dead = 3;
+      g.orbit = null;
+      g.r[4] -= F(g.r[4] / 10);
+      walk = null;
+    }
+  }
+}
+
+function bolt(a, b, d, color) {
+  fx.push({
+    x: a.x,
+    y: a.y - .6,
+    X: b.x,
+    Y: b.y - .55,
+    color,
+    t: .19
+  });
+  hit(b, d);
+}
+
+function attack(a, dt) {
+  a.cd -= dt;
+  if (a.cd > 0) return;
+  let b = near(a, g.e.filter(e => e.hp > 0 && dist(a, e) <= (a === g.h ? 5 : RULES.mage.range) && clearLine(a, e)));
+  if (!b) return;
+  let player = a === g.h;
+  bolt(a, b, player ? (8 + bonus('staff')) * power() : a.skill[4] + bonus('mage'), player ? '#fff5a1' : '#89ffff');
+  a.cd = player ? .8 : RULES.mage.cooldown;
+}
+
+function enemy(e, dt) {
+  let [hp, speed, d, rate, r] = stats[e.v];
+  e.cd -= dt;
+  e.special -= dt;
+  d *= e.mul;
+  if (e.temp > 0 && (e.temp -= dt) <= 0) e.shield = 0;
+  if (e.burn > 0) {
+    e.burn -= dt;
+    hit(e, e.fire * dt);
+    if (e.hp <= 0) return;
+  }
+  if (e.v === 3 && e.special <= 0) {
+    let a = near(e, g.e.filter(b => b !== e && dist(b, e) <= 4));
+    if (a) {
+      a.shield = max(a.shield, a.m * .2);
+      a.temp = 5;
+      e.special = 8;
+    }
+  }
+  if (e.v === 4 && e.special <= 0) {
+    g.events.push({
+      x: e.x,
+      y: e.y,
+      t: 1.2,
+      r: 2,
+      boss: true
+    });
+    e.special = 8;
+  }
+  let a = priority(e);
+  if (!a) return;
+  let ok = gap(e, a) <= r && clearLine(e, a);
+  if (!ok) {
+    if (!e.next || dist(e, e.next) < .02 || block(e.next.x, e.next.y) || e.goal !== cell(a)) {
+      let t = route(e, a) || route(e, a, true);
+      e.goal = cell(a);
+      e.next = t ? {
+        x: t.x,
+        y: t.y
+      } : null;
+    }
+    if (!e.next) return;
+    let obstacle = block(e.next.x, e.next.y);
+    if (obstacle) {
+      a = obstacle;
+      ok = gap(e, a) <= r;
+    }
+    if (!ok) {
+      move(e, e.next, dt * speed);
+      return;
+    }
+  }
+  if (e.cd <= 0) {
+    bolt(e, a, d * (a.k ? e.v === 1 ? 3 : e.v === 4 ? 2 : 1 : 1), '#ff8065');
+    e.cd = rate;
+    if (e.v === 3) a.slow = 2;
+  }
+}
+
+function power() {
+  return (1 + .1 * g.buff[0] + (g.charm ? .25 : 0)) * (g.easy ? 3 : 1);
+}
+
+function priority(e) {
+  return g.h.hp > 0 ? g.h : near(e, g.b.filter(b => b !== base() && !natural(b) && b.hp > 0)) || base();
+}
+
+function guardVillage(p, dt) {
+  p.hidden = false;
+  const cfg = RULES.mage;
+  const enemy = near(p, g.e.filter(e => e.hp > 0 && (dist(e, p) <= cfg.pursuit || dist(e, base()) <= cfg.pursuit)));
+  p.state = enemy ? 'В бою' : 'Охрана';
+  if (enemy && dist(p, enemy) <= cfg.range && clearLine(p, enemy)) {
+    p.next = null;
+    p.flip = enemy.x < p.x;
+    return;
+  }
+  const stand = {
+    x: 22.5 + p.id % 2 * 4,
+    y: 17.5
+  };
+  const target = enemy ? {
+    x: F(enemy.x) + .5,
+    y: F(enemy.y) + .5
+  } : stand;
+  if (dist(p, target) > .08) go(p, target, dt * cfg.speed);
+}
