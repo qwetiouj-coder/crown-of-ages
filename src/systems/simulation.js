@@ -75,7 +75,7 @@ function step(dt) {
     if (e.hp > 0) return true;
     if(e.hex===5&&e.cursed>g.time){
       const t=near(e,targetsAt(e,2).filter(u=>!(u.cursed>g.time)));
-      if(t){t.hex=5;t.cursed=g.time+3;}
+      if(t){t.hex=5;t.cursed=g.time+3;spellFlash('curse',t,23,.4,-15);}
     }
     if(e.trait===2)g.events.push({x:e.x,y:e.y,t:1,r:1.5,damage:15*e.mul});
     if(isBoss(e.v)){g.bossKills++;loot(true);}

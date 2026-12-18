@@ -46,10 +46,10 @@ function projectiles(dt){
       b.ids.push(e.uid);
       if(b.i===1){
         ignite(e,b.damage);
-        if(active(21))mend(e,1.5,8);
+        if(active(21)){mend(e,1.5,8);spellFlash('impact',e,24,.35,-7);}
       }else{
         hit(e,b.damage);
-        if(b.i===5){e.wet=g.time+4;pushAway(e,b,1.1);}
+        if(b.i===5){spellFlash('drops',e,18,.3,-6);e.wet=g.time+4;pushAway(e,b,1.1);}
       }
     }
     if(landed)return false;

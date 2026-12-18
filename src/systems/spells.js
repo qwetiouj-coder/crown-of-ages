@@ -18,8 +18,10 @@ function pickTargets(n,r=9,random=true){
 function mend(center,r,n){
   for(const a of [...living(),...g.allies])if(a.hp>0&&dist(a,center)<=r)a.hp=min(a.m,a.hp+n);
 }
-function barrier(a,n,t){
+function barrier(a,n,t,ward="stone"){
   if(!a)return;
+  a.ward=ward;
+  if(ward==="stone")spellFlash("shell",a,a.k?a.w*16+14:34,.45);
   a.shield=max(a.shield||0,n);a.until=g.time+t;
 }
 function summon(i,count,life,hp,speed,d,rate){
@@ -62,7 +64,7 @@ function ricochet(i,a,l,power){
   let from=g.h,angle=0;
   while(a&&chain.size<maxHits){
     angle=Math.atan2(a.y-from.y,a.x-from.x);
-    bolt(from,a,d*(lightning?.7**chain.size*(active(5)&&a.wet>g.time?2:1):1),spellColors[F(i/4)]);
+    bolt(from,a,d*(lightning?.7**chain.size*(active(5)&&a.wet>g.time?2:1):1),spellColors[F(i/4)],lightning?"lightning":"arrow");
     chain.add(a);from=a;a=near(from,targetsAt(from,3).filter(e=>!chain.has(e)));
   }
   if(lightning&&l===5){
@@ -76,7 +78,7 @@ function airStrike(l,power){
   const strike=e=>{
     hit(e,[15,25,30,30,35,40][l]*power);
     if(l>=2)pushAway(e,g.h,1);
-    ripple(11,e,.6);
+    spellFlash('strike',e,24);
     return e.hp<=0;
   };
   const kills=pickTargets(1+(l>=1)+(l>=4)).map(strike);
@@ -108,6 +110,7 @@ function cast(i,a){
       for(const e of targetsAt(h,4))if(inCone(h,a,e,4)){
         pushAway(e,h,l?3:2);if(l===5)hit(e,15*power);
       }
+      spellFlash('gust', {x:(h.x+a.x)/2,y:(h.y+a.y)/2},48,.4,-5,Math.atan2(a.y-h.y,a.x-h.x));
       h.wind=g.time+(l>=2?5:4);ripple(i,h,4);break;
     case 11:airStrike(l,power);break;
     case 12:
@@ -116,6 +119,7 @@ function cast(i,a){
         for(const e of targetsAt(t,r)){
           hit(e,(22+5*min(l,4))*power);if(l>=4)stun(e,2);
         }
+        spellFlash('meteor',t,38,.44,-12);
         ripple(i,t,r);makeField(i,t,l===5?5:.4,r,{damage:l===5?6*power:0});
       }
       break;
@@ -127,6 +131,7 @@ function cast(i,a){
         if(e.hp<=0)killed=true;
       }
       if(killed&&active(17))summon(13,2,8,30,2,5,1);
+      spellFlash('quake',a,radius*32,.65);
       ripple(i,a,radius);break;
     }
     case 14:{
@@ -134,11 +139,11 @@ function cast(i,a){
       barrier(g.b.filter(b=>!natural(b)).sort((a,b)=>a.hp/a.m-b.hp/b.m)[0],n,t);
       h.skin=g.time+t;if(l===5)barrier(h,n,t);break;
     }
-    case 15:summon(i,l===5?2:1,l>=3?20:15,l?200:160,1.5,(l>=2?16:12)*power,1.2);break;
+    case 15:spellFlash('summon',h,52,.65);summon(i,l===5?2:1,l>=3?20:15,l?200:160,1.5,(l>=2?16:12)*power,1.2);break;
     case 16:for(const t of pickTargets(multi,9,false))ricochet(i,t,l,power);break;
     case 17:makeField(i,a,l>=3?5:4,radius,{damage:(l?10:8)*power,l});break;
     case 18:
-      for(const e of targetsAt(a,radius)){e.cursed=g.time+(l>=3?7:5);e.hex=l;}
+      for(const e of targetsAt(a,radius)){e.cursed=g.time+(l>=3?7:5);e.hex=l;spellFlash('curse',e,23,.4,-15);}
       ripple(i,a,radius);break;
     case 19:case 21:
       for(let n=0;n<(l===5?2:1);n++){
@@ -152,9 +157,13 @@ function cast(i,a){
       break;
     case 22:
       for(const t of [...living(),...g.allies,...g.b.filter(b=>!natural(b))])if(gap(h,t)<=radius){
-        barrier(t,l?45:35,l>=3?8:6);if(l===5&&!t.k)t.hp=min(t.m,t.hp+10);
+        barrier(t,l?45:35,l>=3?8:6,'light');
+        if(l===5&&!t.k){
+          if(t.hp<t.m)spellFlash('heal',t,30,.6,-15);
+          t.hp=min(t.m,t.hp+10);
+        }
       }
-      ripple(i,h,radius);break;
+      spellFlash('waveLight',h,radius*32,.45);break;
     case 23:
       for(const t of pickTargets(1+(l>=1)+(l>=4))){
         makeField(i,t,5,l>=3?2.5:2,{damage:(5+(l>=1)+(l>=4))*power,speed:l>=2?.65:0,angle:rand(628)/100,l});

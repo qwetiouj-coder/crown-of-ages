@@ -37,7 +37,7 @@ function strike(h,b,w){
   for(const e of g.e){
     if(e.hp<=0 || (e!==b && !(a?.type===2&&inCone(h,b,e,1.5,.707)&&clearLine(h,e)) &&
        !(a?.type===3&&dist(e,b)<=1)))continue;
-    bolt(h,e,d,color);
+    bolt(h,e,d,color,a?.el===5&&a.type!==2?(a.type===3?'orb':'bolt'):undefined);
     if(!a||!g.elements.includes(a.el))continue;
     if(a.el===0)ignite(e,0);
     if(a.el===1)e.chill=g.time+1;

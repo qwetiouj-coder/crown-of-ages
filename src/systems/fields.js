@@ -41,6 +41,9 @@ function tickField(f,dt){
     if(i===6&&f.heal)for(const b of g.b){
       if(!natural(b)&&b.hp>0&&b.hp<b.m/2&&gap(f,b)<=f.r)b.hp=min(b.m/2,b.hp+dt*f.heal/4);
     }
+    if(f.heal&&!prefs.low&&F(g.time)!==F(g.time-dt)){
+      for(const a of [...living(),...g.allies])if(a.hp<a.m&&dist(a,f)<=f.r)spellFlash('heal',a,26,.55,-15);
+    }
     if(f.heal)mend(f,f.r,dt*f.heal);
     const eclipse=i===23&&g.fields.some(u=>u.i===19);
     for(const e of targetsAt(f,f.r)){
@@ -66,8 +69,9 @@ function tickField(f,dt){
 }
 function spells(dt){
   const h=g.h;
-  for(const a of [h,...g.b,...g.p,...g.allies])if(a.until&&a.until<=g.time){a.shield=0;a.until=0;}
+  for(const a of [h,...g.b,...g.p,...g.allies])if(a.until&&a.until<=g.time){releaseWard(a);a.shield=0;a.until=0;}
   if(h.water&&h.water<=g.time+1e-8){
+    spellFlash('splash',h,rankOf(7)===5?96:36,.4,-6);
     h.water=0;
     if(rankOf(7)===5){
       ripple(7,h,3);

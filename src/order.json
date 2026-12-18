@@ -29,6 +29,7 @@
   "render/sprites",
   "render/landscape",
   "render/world",
+  "render/spells",
   "render/effects",
   "render/map",
   "input",

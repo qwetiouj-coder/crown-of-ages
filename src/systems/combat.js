@@ -20,6 +20,7 @@ function hit(a, d, attacker) {
   if (a.shield) {
     let s = min(d, a.shield);
     a.shield -= s;
+    if(!a.shield)releaseWard(a);
     d -= s;
   }
   a.hp -= d;
@@ -37,14 +38,16 @@ function hit(a, d, attacker) {
   }
 }
 
-function bolt(a, b, d, color) {
+function bolt(a, b, d, color, styleKey) {
+  if(styleKey==='lightning')spellFlash('zap',b,22,.3,-8);
+  if(styleKey==='bolt'||styleKey==='orb')spellFlash('impact',b,18,.35,-8);
   fx.push({
     x: a.x,
     y: a.y - .6,
     X: b.x,
     Y: b.y - .55,
     color,
-    t: .19
+    styleKey,t: .19
   });
   hit(b, d, a);
 }

@@ -165,7 +165,8 @@ function draw() {
       if(a.rank)rect(x-2,y-d-8,4,3,a.rank===2?gold:teal);
       if(a.burn>0||a.chill>g.time||a.cursed>g.time||a.stun>g.time)
         rect(x-4,y-d-6,8,2,a.stun>g.time?gold:a.chill>g.time?'#77dfff':a.cursed>g.time?'#de6eff':'#ff733a');
-      if (a.shield||a.water>g.time) ring(x, y - 11, 13, teal);
+      wardArt(a,x,y-d*.48,Math.max(31,d+6));
+      if(a.cursed>g.time)spellTile('hex',x,y-d-11,F(g.time*7),14);
       if (a.guest && a !== focusObj) popText('!', x, y - d, cream);
       if (a.id || a.guest) marks.push({
         x: x - 8,
@@ -183,9 +184,11 @@ function draw() {
   }
   list.sort((a, b) => a[0] - b[0]).forEach(i => i[1]());
 
+  for(const b of g.b)if(b.shield)wardArt(b,b.x*16,b.y*16,16*Math.max(b.w,b.d)+14);
+  for(const f of g.fields)if(f.parts)drawField(f);
   fireFX();
   for (let f of fx) {
-    if (f.chip) continue;
+    if (f.chip||drawSpellEvent(f)) continue;
     if (f.str) popText(f.str, f.x * 16, f.y * 16 - 15 + 10 * f.t, f.color);else if (f.r) ring(f.x * 16, f.y * 16, f.r * 16, f.color);else {
       C.beginPath();
       C.moveTo(f.x * 16, f.y * 16);

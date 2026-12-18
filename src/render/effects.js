@@ -12,19 +12,13 @@ function fireFX(){
     fireFrame('sphere',orbitPos(g.h,i),frame,size,size,-6);
   }
   for(const b of g.balls){
+    if(b.i===5)continue;
     if(b.delay>0)continue;
     C.save();C.translate(R(b.x*16),R(b.y*16-7));C.rotate(Math.atan2(b.vy,b.vx));
     if(b.i===1){
       const size=R(b.r*37);
       sprite('shot',-size*.7,-size*.3125,frame,0,size,size*.625);
-    }else if(b.i===5){
-      for(const [x,color] of [[-5,'#467bad'],[0,'#68deef'],[3,'#dafff4']]){
-        C.beginPath();C.arc(x-b.r*9,0,b.r*17,-1,1);
-        C.strokeStyle=color;C.lineWidth=x===3?2:5;C.stroke();
-      }
-    }else{
-      rect(-9,-2,11,4,'#53266d');rect(-7,-1,12,2,'#d59efa');
-    }
+    }else spellTile('arrow',0,0,frame,19);
     C.restore();
   }
   for(const o of g.columns){
@@ -97,39 +91,9 @@ function markTarget(a, over) {
 }
 
 function raidEffects(){
-  for(const f of g.fields){
-    const x=f.x*16,y=f.y*16,r=f.r*16;
-    if(f.i===2)continue;
-    if(f.parts){
-      for(let k=3;k>=0;k--){
-        const p=f.parts[k],prev=f.parts[k-1];
-        C.save();C.translate(R(p.x*16),R(p.y*16));
-        C.rotate(prev?Math.atan2(prev.y-p.y,prev.x-p.x):f.angle);
-        C.drawImage(A['serpent'+f.i+'_'+k],-8,-8);C.restore();
-      }
-      continue;
-    }
-    if(f.i===20){
-      C.save();C.translate(x,y);C.rotate(f.angle);
-      const start=f.l===5?-96:0;
-      rect(start,-r,96-start,2*r,'#f3c54aa8');rect(start,-2,96-start,4,'#fffada');
-      C.restore();continue;
-    }
-    if(f.i===4){
-      const count=f.ids?16:1;
-      for(let n=0;n<count;n++){
-        const a=n*Math.PI/8,X=x+(f.ids?32:0)*Math.cos(a),Y=y+(f.ids?32:0)*Math.sin(a);
-        for(let j=0;j<5;j++)rect(X-5+j,Y-3*j,10-2*j,4,j>2?'#e7ffff':'#68cfff');
-      }
-      continue;
-    }
-    if(f.i===23){rect(x-8,y-95,16,96,'#fff38c96');rect(x-2,y-95,4,96,'#fffbd9');}
-    C.beginPath();C.arc(x,y,r,0,Math.PI*2);C.fillStyle=f.color+'33';C.fill();
-    ring(x,y,r,f.color);
-    if(!prefs.low)for(let k=0;k<12;k++){
-      const a=k*2.4+g.time*2;
-      rect(x+r*.75*Math.sin(a),y+r*.75*Math.cos(a)-4*Math.sin(k+g.time*6),2,3,f.color);
-    }
+  for(const f of g.fields)if(!f.parts)drawField(f);
+  for(const b of g.balls)if(b.i===5&&!(b.delay>0)){
+    spellTile('wave',b.x*16,b.y*16,F(g.time*10),b.r*32,undefined,Math.atan2(b.vy,b.vx));
   }
   for(const o of g.events){
     const angle=o.cone?Math.atan2(o.cone.y-o.y,o.cone.x-o.x):0;

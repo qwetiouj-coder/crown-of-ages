@@ -220,6 +220,14 @@ function expansion(){
   assert.equal(migrated.abilityRev,2);assert.equal(migrated.balls.length,0);assert(!migrated.orbit);
   console.log('OK: crystal range, price, saved offers, cooldown fraction and migration');
 
+  assert.equal(Object.keys(spellFrames).length,34);
+  start();g.started=true;g.skill.fill(6);g.slots=[7,14,20,22];
+  barrier(g.h,10,1,'light');hit(g.h,11);
+  assert(fx.some(f=>f.anim==='break'));assert(!g.h.ward);
+  barrier(g.h,20,.1);g.time+=.2;spells(.05);
+  assert(fx.some(f=>f.anim==='shell'));assert(!g.h.shield);
+  g.h.water=g.time;spells(.05);assert(fx.some(f=>f.anim==='splash'));
+  console.log('OK: elemental atlas, depleted and expired wards');
   for(let k=0;k<6;k++)for(let level=1;level<=6;level++){
     start();g.started=true;g.seed=121+k;g.elements=[k];g.slots=[0,1,2,3].map(i=>4*k+i);
     for(const i of g.slots){
