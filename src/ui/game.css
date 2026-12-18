@@ -992,3 +992,135 @@ body:has(.crystalChoice) #ui{visibility:hidden}
   100%{transform:scale(1.2);opacity:0}
 }
 @keyframes ritualBloom{from{opacity:0;visibility:hidden;scale:.5}to{opacity:1;visibility:visible;scale:1}}
+
+/* Shared forest palette and hard pixel bevels. */
+:root{--ink:#172122;--pine:#223a36;--moss:#39554a;--rim:#b58a54;--wheat:#ffda91;--mint:#93e5c4}
+body :is(button,.box,#skills,#panel,.runeBody,.perk,.shopbox,.options,.face,.bio,.stat,.chosen,.nohome,#notice,#alert,meter,.job,.brand,.status,.gem){border-radius:0!important}
+body{font-family:Verdana,Arial,sans-serif;text-shadow:1px 2px var(--ink)}
+#intro h1{font-family:Georgia,serif;text-shadow:0 3px #502d25,0 6px var(--ink)}
+#panel:not(.crystalChoice,.schoolReveal),.shopbox,.options{
+ background:var(--pine);border:3px solid var(--rim);outline:3px solid var(--ink);
+ box-shadow:inset 0 2px #f4cf84,inset 0 -3px #684328,0 6px #14202399;
+ padding:14px;scrollbar-color:#b68b53 var(--ink);scrollbar-width:thin
+}
+#panel:not(.schoolReveal)>h2,.options h2{
+ position:sticky;top:-14px;z-index:2;background:var(--pine);padding:6px 0 8px;
+ border-bottom:2px solid #536858;margin:0 0 10px;gap:12px;color:var(--wheat);
+ font-size:clamp(17px,4.6vh,22px);line-height:1.2
+}
+#panel:not(.schoolReveal)>h2{top:-12px}
+#panel.crystalChoice>h2{position:static;background:none;border:none}
+#intro button,#panel button:not(.rune,.itemCell),#ui button:not(#upgradePrompt),#ui .box{
+ background:var(--moss);border:2px solid #81916a;outline:2px solid var(--ink);
+ box-shadow:inset 0 2px #617959,inset 0 -3px #293e36;
+ text-shadow:1px 2px var(--ink);color:#fff1ce;line-height:1.2
+}
+#panel button:not(.rune,.itemCell),#intro button{gap:7px;min-width:0}
+#panel button:not(.rune,.itemCell){padding:8px 11px;min-height:42px}
+#panel button small{color:#ffdfa4;line-height:1.35}
+#panel>button:not(.rune){margin-top:8px}
+#panel h2 button:not(.rune,.itemCell){flex:none;min-width:34px;min-height:34px;padding:2px;font-size:21px}
+#panel button.primary:not(.rune,.itemCell),#intro button.primary,#ui button.primary:not(#upgradePrompt){
+ background:#226655;border-color:#76c49a;box-shadow:inset 0 2px #479a76,inset 0 -3px #15433f
+}
+#intro button:focus-visible,#ui button:focus-visible,#panel button:focus-visible,summary:focus-visible{outline:3px solid var(--wheat)!important}
+#panel .skillInfo,.tentStats,.tenant summary,.pair,.attributes span,.cost,#wallet{display:flex;align-items:center}
+.cost{display:inline-flex;gap:3px;white-space:nowrap;vertical-align:middle;font-variant-numeric:tabular-nums}
+.cost+.cost{margin-left:7px}
+#panel .cost img,#panel .tenant span img,#panel .tentStats img{width:24px;height:24px}
+#panel .skillInfo{gap:12px;background:#1a2e2c;padding:10px;margin:6px 0;border-left:3px solid var(--rim)}
+.skillInfo p{margin:4px 0 0;font-size:14px}
+#ui #top{justify-content:flex-start;gap:9px}
+#ui #top>.row{margin-left:auto;gap:6px}
+#ui #hero,#ui #round{padding:5px 8px;cursor:pointer}
+#ui #hero{gap:5px}
+#ui #wallet{flex-direction:column;align-items:flex-start;pointer-events:auto}
+#ui #wallet .cost{margin:0}
+#ui #wallet,#ui #res span{font-size:clamp(13px,1.8vw,16px);text-shadow:1px 2px #14221b,-1px -1px #14221b,1px -1px #14221b,-1px 1px #14221b}
+#ui #wallet img,#ui #res img{width:clamp(25px,3.6vw,36px);height:auto}
+#ui #res{cursor:default;right:0;gap:9px}
+#ui #skills{display:grid;grid-template-columns:repeat(var(--cols,4),auto);gap:4px;background:none;padding:0;max-height:30vh;overflow-y:auto}
+#ui #skills button{min-width:0;min-height:0;padding:3px;outline:none}
+#ui #bottom{gap:7px}
+#ui #main{margin-right:0}
+#ui #play{padding:5px 9px}
+#ui #tools button{padding:6px 9px}
+#panel.construction{width:min(94vw,540px)}
+.blueprints{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:2px}
+#panel .blueprint:not(.rune,.itemCell){position:relative;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;justify-content:stretch;gap:4px;padding:10px 4px;font-size:15px}
+#panel .blueprint>img{width:100%;height:clamp(66px,19vh,104px)}
+.blueprint>span{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px}
+.blueprint em{position:absolute;left:5px;top:32px;background:var(--ink);padding:3px 6px;font-style:normal;color:var(--wheat)}
+#panel .blueprint em img{width:20px;height:20px}
+#panel.equipmentPanel{width:min(95vw,680px);--cell:clamp(31px,min(7.7vw,10.6vh),56px)}
+.equipment{display:grid;grid-template-columns:1fr 1.15fr;gap:12px}
+.doll,.pack{background:#172a2a;box-shadow:inset 0 0 0 2px #506854;display:grid;align-content:center;justify-content:center;gap:5px;padding:9px}
+.doll{grid-template-columns:var(--cell) 1fr}
+.wear,.figure{display:grid;gap:5px;align-content:center;justify-items:center}
+.figure>img{width:calc(2.4 * var(--cell));height:calc(3.1 * var(--cell))}
+.attributes{display:grid;grid-template-columns:auto auto;gap:6px 9px;font-size:clamp(12px,1.7vw,16px)}
+.attributes span{gap:3px}
+#panel .attributes img{width:23px;height:23px}
+.pack{grid-template-columns:repeat(5,var(--cell));align-content:start}
+#panel button.itemCell{position:relative;min-width:0;min-height:0;width:var(--cell);height:var(--cell);padding:0;background:#34443c;border:2px solid var(--grade,#8d926b);box-shadow:inset 2px 2px #1a2a28}
+#panel .itemCell img{width:90%;height:90%}
+#panel .empty{background:#243734;filter:none;border-color:#47594b}
+.empty img{opacity:.42;filter:grayscale(1)}
+.itemCell b{position:absolute;bottom:0;right:0;font-size:12px}
+.q1{--grade:#6ec3ee}.q2{--grade:#c88ee8}.q3{--grade:#ffc456}
+.tentStats{justify-content:space-between;margin:9px 0 14px;gap:6px}
+.tenant{margin:9px 0;padding:0 9px;border:2px solid #60715b;background:#182e2c}
+.tenant summary{list-style:none;gap:8px;min-height:48px;cursor:pointer;font-size:14px}
+.tenant summary::-webkit-details-marker{display:none}
+.tenant summary span:last-child{margin-left:auto;white-space:nowrap}
+.tenant summary::after{content:'▾';color:var(--wheat)}
+.tenant[open] summary::after{content:'▴'}
+#panel .pair{margin:12px 0 4px;gap:10px;align-items:stretch}
+#panel .pair button{flex:1;flex-direction:column}
+#panel .pair small{max-width:100%;text-align:center}
+@media(max-width:720px){
+ #ui #tools span{display:none}
+ #ui #tools button{padding:3px}
+ #ui #hero,#ui #round{padding:4px}
+ #ui #wallet img,#ui #res img{width:24px}
+ #ui #res{gap:4px}
+ #ui #top{gap:6px}
+ #ui #skills img{width:24px;height:24px}
+ #ui #skills button{padding:2px}
+}
+@media(max-height:360px){
+ #panel:not(.schoolReveal,.crystalChoice){padding:9px;max-height:94dvh}
+ #panel:not(.schoolReveal)>h2{top:-8px;margin-bottom:6px;padding:3px 0 5px}
+ .doll,.pack{padding:6px}
+}
+#ui #pop{top:calc(var(--s) + 12px)}
+#newcomer{top:calc(var(--s) + 60px)}
+#ui #context{bottom:calc(30vh + 6px)}
+#ui #play.primary::before{content:"";border-block:7px solid transparent;border-left:10px solid var(--wheat)}
+#panel.schoolReveal button.primary{justify-content:center;text-align:center}
+body:has(.schoolReveal) #ui{visibility:hidden}
+#panel .job[aria-pressed=true]:not(.rune,.itemCell){border-color:var(--wheat);background:#236e5a;box-shadow:inset 0 0 0 2px #439579}
+#panel .pack{align-content:center}
+#panel .itemCell img{width:100%;height:100%}
+#panel .attributes img{width:26px;height:26px}
+#panel .blueprint>img{scale:1.12}
+#panel button.blueprint:not(.rune,.itemCell){gap:7px}
+#panel .blueprint:disabled{opacity:.82}
+#panel .tenant summary b{color:var(--wheat)}
+#panel .tenant summary>img{width:30px;height:42px}
+#panel .tentStats span{white-space:nowrap}
+#panel .tenant summary{gap:6px}
+#panel .tenant .pair{margin-bottom:10px}
+#ui #notice{max-width:48vw;white-space:normal;line-height:1.2}
+#intro .pair{align-items:stretch}
+#intro:is(.title,.select){overflow:auto;justify-content:safe center}
+#intro.title{justify-content:safe flex-start}
+#intro .actions{padding:4px}
+#intro .actions button:not(.primary){border:2px solid #81916a;background:var(--moss)}
+#panel .cost,#ui .cost{flex-shrink:0}
+@media(max-width:600px){
+ #ui #play.primary{font-size:0;gap:0;min-width:42px}
+ #ui #notice{bottom:76px}
+ #ui #context{bottom:80px}
+ #panel .tenant summary{font-size:13px}
+}

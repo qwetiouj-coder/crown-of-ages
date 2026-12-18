@@ -26,7 +26,7 @@ function parseArchive(text){
       !Number.isInteger(r.wave)||r.wave<0||r.wave>30||
       !['b','p','q','e','skill','cool','slots','balls','columns','events','r','side','buff'].every(k=>Array.isArray(r[k]))||
       ![r.h.x,r.h.y,r.h.hp,r.time,r.timer,r.cleared,r.buys,r.kills,...r.r,...r.skill,...r.cool].every(Number.isFinite)||
-      r.b.length>1536||r.r.length!==5||r.e.length>80||r.slots.length>4||
+      r.b.length>1536||r.r.length!==5||r.e.length>80||r.slots.length>sk.length||
       r.b.some(b=>!Object.hasOwn(defs,b.k)||![b.l,b.t,b.id,b.w,b.d,b.lv].every(Number.isInteger)||b.w!==defs[b.k][1]||b.d!==defs[b.k][2])||
       r.p.some(p=>!Number.isInteger(p.id)||!Array.isArray(p.skill)||!jobs[p.j])||
       [...r.e,...r.q].some(e=>!Number.isInteger(e.v)||!stats[e.v]))throw Error('Матч');
@@ -42,6 +42,8 @@ function parseArchive(text){
       [...r.worn,...r.bag].some(a=>a&&(!ELEMENTS[a.el]||!weapons[a.type]||![a.el,a.slot,a.type,a.q,a.lv].every(Number.isInteger)||a.slot<0||a.slot>4||a.q<0||a.q>3||a.lv<0||a.lv>5))||
       [...r.slots,...(r.offers||[])].some(i=>!Number.isInteger(i)||!sk[i])||
       r.elements.some(i=>!Number.isInteger(i)||!ELEMENTS[i])||!r.elements.length||r.elements.length>2)throw Error('Предметы');
+    // Activate previously benched skills and preserve the HUD order on resume.
+    r.slots=[...new Set([...r.slots,...r.skill.keys()])].filter(i=>r.skill[i]);
     if(!Number.isInteger(r.seed)||r.seed<=0||r.seed>=2147483647)r.seed=1;
   }
   return {version:1,profile:{diamonds:data.profile.diamonds,levels},run:r||null};

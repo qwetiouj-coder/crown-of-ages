@@ -14,14 +14,18 @@ function unlockSchool(){
   const b=find('altar');
   if(!b||g.elements.length!==1||!pay([0,0,0,0,30]))return;
   const pool=ELEMENTS.map((_,i)=>i).filter(i=>i!==g.elements[0]);
-  const i=pool[rand(pool.length)], [x,y]=crystalPoint(b);
+  const i=pool[rand(pool.length)];
   g.elements.push(i);
   g.offers=null;
   g.b=g.b.filter(v=>v!==b);
   gridSet();
   preferred=walk=null;
   save();
-  menu('Вам открыта новая стихия','<div class="sigil"><i></i>'+img(ELEMENTS[i][2])+'</div><strong>'+ELEMENTS[i][1]+'</strong><p>Новые способности доступны у кристалла</p>'+btn('Продолжить','closeMenu()','','','primary'),true);
+  revealReward(b,'Вам открыта новая стихия',ELEMENTS[i][2],ELEMENTS[i][1],'Новые способности доступны у кристалла');
+}
+function revealReward(b,title,icon,name,detail){
+  const [x,y]=crystalPoint(b);
+  menu(title,'<div class="sigil"><i></i>'+img(icon)+'</div><strong>'+name+'</strong><p>'+detail+'</p>'+btn('Продолжить','closeMenu()','','','primary'),true);
   const panel=$('panel');
   panel.className='schoolReveal';
   const box=panel.querySelector?.('.sigil')?.getBoundingClientRect();
@@ -30,10 +34,6 @@ function unlockSchool(){
     panel.style.setProperty('--sy',y-box.top-box.height/2+'px');
   }
   tone(660,.1);
-}
-function unlearnedSchool(){
-  const school=g.elements[1];
-  return school!=null&&!g.skill.slice(school*4,school*4+4).some(Boolean)?school:null;
 }
 function availableSkills(){
   return sk.map((_,i)=>i).filter(i=>g.elements.includes(F(i/4))&&g.skill[i]<6&&
@@ -45,8 +45,7 @@ function crystalReady(){
 function drawOffers(){
   const pool=availableSkills(),fresh=pool.filter(i=>!g.skill[i]);
   if(!pool.length)return [];
-  const school=unlearnedSchool();
-  const candidates=school!=null?fresh.filter(i=>F(i/4)===school):fresh.length?fresh:pool;
+  const candidates=fresh.length?fresh:pool;
   const first=candidates[rand(candidates.length)];
   const rest=pool.filter(i=>i!==first);
   if(!rest.length)return [first];
@@ -81,8 +80,7 @@ function openCrystal(){
   const b=find('gem');
   if(!crystalReady()||!inReach(b))return;
   walk=null;
-  const school=unlearnedSchool();
-  if(!g.offers?.length||school!=null&&!g.offers.some(i=>F(i/4)===school))g.offers=drawOffers();
+  if(!g.offers?.length)g.offers=drawOffers();
   resumeAfterChoice=!paused;
   const cards=g.offers.map(i=>{
     const level=g.skill[i],text=level?upgrades[i][level-1]:desc[i];
@@ -109,64 +107,33 @@ function visitCrystal(){
   else{approach(b);if(walk&&paused)toggle();}
 }
 function magic(){
-  let s='<p>'+g.elements.map(i=>ELEMENTS[i][1]).join(' + ')+' · '+F(g.r[4])+' душ. Активно '+g.slots.length+' / 4. Смена между волнами.</p>';
+  let s='<p>'+g.elements.map(i=>img(ELEMENTS[i][2])+ELEMENTS[i][1]).join(' + ')+' · '+price([0,0,0,0,g.r[4]])+'</p>';
   s+='<p>'+(g.elements.length===2?pairInfo(...g.elements):'Алтарь открывает вторую стихию.')+'</p>';
   if(find('altar')&&g.elements.length===1)s+=btn('Открыть случайную стихию','altar()');
   if(!find('gem'))s+='<p>Восстановите кристалл.</p>';
-  else if(availableSkills().length)s+=btn(img('soul')+' К кристаллу · '+costSkill()+' душ','visitCrystal()','Подойдите и нажмите на кристалл',!crystalReady(),'primary');
+  else if(availableSkills().length)s+=btn('К кристаллу '+price([0,0,0,0,costSkill()]),'visitCrystal()','Подойдите и нажмите на кристалл',!crystalReady(),'primary');
   else s+='<p>Все доступные способности усилены полностью.</p>';
   if(find('gem'))s+=btn('Состояние кристалла','info('+find('gem').id+')','Прочность и ремонт');
-  s+=g.skill.map((lv,i)=>lv?btn(img('s'+i)+sk[i]+' · +'+(lv-1)+'/5','slot('+i+')',
-    (active(i)?'Снять':'Поставить')+' · '+desc[i]+' '+upgrades[i].slice(0,lv-1).join(' '),
-    fight()||(!active(i)&&g.slots.length>=4)||(active(i)&&g.slots.length===1)):'').join('');
+  for(const i of g.slots)s+='<div class="skillInfo">'+img('s'+i)+'<div><b>'+sk[i]+' · +'+rankOf(i)+'/5</b><p>'+desc[i]+' '+upgrades[i].slice(0,rankOf(i)).join(' ')+'</p></div></div>';
   menu('Способности',s);
-  save();
-}
-function slot(i){
-  if(fight()||!g.skill[i])return;
-  if(active(i)){
-    if(g.slots.length===1)return;
-    g.slots=g.slots.filter(v=>v!==i);
-    g.allies=g.allies.filter(a=>a.source!==i);
-    g.fields=g.fields.filter(a=>a.i!==i);
-    g.balls=g.balls.filter(a=>a.i!==i);
-    if(i===3)g.pulseAt=null;
-    if(i===4)g.iceAt=null;
-    if(i===7)g.h.water=0;
-    if(i===14)g.h.skin=0;
-    if(i===0)g.orbit=null;
-    if(i===10)g.h.wind=0;
-  }else if(g.slots.length<4)g.slots.push(i);
-  magic();
 }
 function learn(i){
   if($('modal').hidden||$('panel').className!=='crystalChoice'||!g.offers?.includes(i)||
      !inReach(find('gem'))||!availableSkills().includes(i)||!pay([0,0,0,0,costSkill()]))return;
   const old=cooldown(i);
   g.buys++;g.offers=null;
-  if(!g.skill[i]&&g.slots.length<4)g.slots.push(i);
+  if(!g.skill[i])g.slots.push(i);
   g.skill[i]++;
   if(old)g.cool[i]*=cooldown(i)/old;
   tone(720);
-  if(!active(i)&&!fight()){
-    save();
-    return menu('Изучено · '+sk[i],'<p>Все слоты заняты. Какую способность заменить?</p>'+
-      g.slots.map(old=>btn(img('s'+old)+sk[old],'replaceSkill('+old+','+i+')')).join('')+btn('Оставить в запасе','closeMenu()'));
-  }
   closeMenu();
-  msg(sk[i]+(g.skill[i]>1?' · +'+rankOf(i):active(i)?' · изучено':' · выберите слот между волнами'));
-}
-function replaceSkill(old,i){
-  if(fight()||!active(old)||!g.skill[i]||active(i))return;
-  slot(old);
-  slot(i);
-  closeMenu();
+  msg(sk[i]+(g.skill[i]>1?' · +'+rankOf(i):' · изучено'));
 }
 const lessons=[
   ['Защитите деревню','Коснитесь земли или ведите пальцем слева. Шаман атакует автоматически. Следите за здоровьем центральной палатки. Её разрушение завершит матч.'],
   ['Подготовьте жильё','Нажмите «Строить» и поставьте жилую палатку за 10 дерева. Выходите из строительства кнопкой «Готово». После паузы нажмите ▶.'],
   ['Пригласите жителя','Когда придёт гость, нажмите на его имя или указатель. Подойдите к нему и выберите профессию. Еда нужна только для найма. После третьей волны придёт торговец.'],
-  ['Станьте сильнее','Когда над кристаллом появится цена, нажмите на него для подхода, затем ещё раз для выбора карты. Меняйте навыки через их значки, покупайте предметы у костра. Для второй стихии улучшите палатку до уровня 4 и постройте алтарь. Боссы придут на волнах 10, 20 и 30.']
+  ['Станьте сильнее','Когда над кристаллом появится цена, нажмите на него для подхода, затем ещё раз для выбора карты. Все изученные навыки действуют сразу. Нажмите на значок для описания, покупайте предметы у костра. Для второй стихии улучшите палатку до уровня 4 и постройте алтарь. Боссы придут на волнах 10, 20 и 30.']
 ];
 function guide(i=0){
   const [title,body]=lessons[i];

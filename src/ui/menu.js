@@ -1,6 +1,7 @@
 function chooseScreen(mode, html) {
   screenMode = mode;
   paused = true;
+  $('ui').inert=false;
   $('ui').hidden = true;
   $('modal').hidden = true;
   $('intro').hidden = false;

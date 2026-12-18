@@ -58,14 +58,17 @@ function interact(a) {
 }
 
 function build() {
-  let s = '<p>' + price(g.r.map(F)) + '</p>';
+  let s = '<div class="blueprints">';
   for (let k in defs) {
     let [name, w, d, hp, cost, lv, icon] = defs[k];
     if (k==='altar' && g.elements.length>1 || k === 'cannon' && g.b.filter(b=>b.k===k).length>=3 || !cost.length || ['med', 'fire', 'gem', 'altar','forge'].includes(k) && find(k)) continue;
     let lock = base().lv < lv;
-    s += btn('<div>' + img(icon || k) + ' ' + name + '</div>', "plan('" + k + "')", lock ? 'Палатка ур. ' + lv : price(cost), lock || !can(cost));
+    const preview=icon||k;
+    s+=btn('<b>'+name+'</b>'+img(preview)+'<span>'+price(cost)+'</span>'+
+      (lock?'<em>'+img('lock')+' '+lv+'</em>':''),"plan('"+k+"')",'',lock||!can(cost),'blueprint');
   }
-  menu('Строительство', s);
+  menu('Строительство',s+'</div>');
+  $('panel').className='construction';
 }
 
 function plan(k) {

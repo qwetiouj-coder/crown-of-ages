@@ -1,6 +1,6 @@
 const img = k => '<img draggable="false" alt="" src="' + src[k] + '">',
   btn = (s, fn, sub = '', off = false, cls = '') => '<button class="' + cls + '" onclick="' + fn + '" ' + (off ? 'disabled' : '') + '>' + s + (sub ? '<small>' + sub + '</small>' : '') + '</button>',
-  price = a => a.map((n, i) => n ? n + ' ' + ['еды', 'дер.', 'кам.', 'зол.', 'душ'][i] : '').filter(Boolean).join(' · '),
+  price = (a,showFrom=Infinity) => a.map((n,i)=>n||i>=showFrom?'<span class="cost" title="'+rn[i]+'">'+n+img(ri[i])+'</span>':'').join(''),
   can = a => a.every((n, i) => g.r[i] >= n),
   pay = a => {
     if (!can(a)) return false;
@@ -11,6 +11,7 @@ const img = k => '<img draggable="false" alt="" src="' + src[k] + '">',
 function menu(title, s, lock = false) {
   pause();
   place = '';
+  $('ui').inert=true;
   $('modal').hidden = false;
   $('panel').className='';
   $('panel').innerHTML = '<h2>' + title + (lock ? '' : btn('×', 'closeMenu()')) + '</h2>' + s;
@@ -22,6 +23,7 @@ function closeMenu() {
   const resume=$('panel').className==='crystalChoice'&&resumeAfterChoice;
   resumeAfterChoice=false;
   $('panel').className='';
+  $('ui').inert=false;
   $('modal').hidden = true;
   if(resume&&paused&&!document.hidden)toggle();
   hud();
@@ -46,18 +48,23 @@ function info(id) {
   if (!b.k) return person(id);
   let k = b.k,
     u = upgrade(b),
-    s = '<p>' + (natural(b) ? 'Не истощается' : 'Уровень ' + b.lv + ' · Прочность ' + Math.ceil(b.hp) + ' / ' + b.m) + '</p>',
+    s = '<p>' + (natural(b) ? 'Не истощается' : 'Ур. ' + b.lv + ' · '+img('shield')+' ' + Math.ceil(b.hp) + ' / ' + b.m) + '</p>',
     danger = g.time - b.hit < 5 || g.e.some(e => gap(e, b) <= 2);
   if (k === 'base') s += btn('Умения', 'magic()') + btn('Усилить шамана', 'boost()') + btn('Строительство', 'build()');
-  if(k==='altar')s+=btn('Вторая стихия','altar()');
-  if(k==='forge'||k==='fire')s+=btn('Снаряжение','inventory()');
-  if (k === 'gem') s += btn('Улучшения · '+costSkill()+' душ','visitCrystal()',availableSkills().length?'Выберите одну из двух карт':'Все улучшения получены',!crystalReady());
+  if(k==='altar'&&g.elements.length===1)s+=btn('Открыть случайную стихию','unlockSchool()',price([0,0,0,0,30]),g.r[4]<30,'primary');
+  if(k==='fire'){
+    const full=g.bag.length>=20;
+    s+=btn('Получить броню','loot()',full?'Рюкзак полон':price([0,0,0,0,15]),full||g.r[4]<15,'primary');
+    if(full)s+=btn('Освободить место','inventory()');
+  }
+  if(k==='forge')s+=btn('Снаряжение','inventory()');
+  if (k === 'gem') s += btn('Улучшения '+price([0,0,0,0,costSkill()]),'visitCrystal()',availableSkills().length?'Выберите одну из двух карт':'Все улучшения получены',!crystalReady());
   if(k==='cannon')s+='<p>Урон '+(18+g.wave)+' · дальность 7 · один выстрел за 1,2 с.</p>';
-  if (k === 'home') s += '<p>Мест занято — ' + g.p.filter(p => p.home === id).length + ' / ' + b.lv + ' · базовый цикл добычи — '+(6-b.lv)+' с</p>' + btn('Жители', 'people()');
+  if(k==='home')return tentPanel(b,u,danger);
   if (k === 'med') s += '<p>Коек — ' + b.lv * 2 + '. После боя раненые сами придут сюда. Лечение бесплатное.</p>';
-  if (k === 'fire' && g.elements.includes(0)) s += btn('Амулет огня · +25% урона', 'if(pay([0,0,0,0,15]))g.charm=true;closeMenu()', g.charm ? 'Куплено' : '15 душ', g.charm || g.r[4] < 15);
+  if (k === 'fire' && g.elements.includes(0)) s += btn('Амулет огня · +25% урона', 'if(pay([0,0,0,0,15]))g.charm=true;closeMenu()', g.charm ? 'Куплено' : price([0,0,0,0,15]), g.charm || g.r[4] < 15);
   if (types.includes(k) || plus.includes(k)) s += btn('Работники', 'people()', g.p.filter(p => p.site === id).length + ' / ' + (natural(b) ? 2 : 3)) + (types.includes(k) ? btn('Подойти для сбора', 'walk=entry(obj(' + id + '));closeMenu()', 'После паузы') : '');
-  if(u)s+='<p>Следующий уровень · '+(u[1]+(k==='base'?bonus('tent'):0))+' HP'+(k==='home'?' · мест '+(b.lv+1):k==='med'?' · коек 4':k==='base'?' · '+Object.values(defs).filter(v=>v[5]===b.lv+1).map(v=>v[0]).join(', '):' · +2 к добыче')+'</p>';
+  if(u)s+='<p>Следующий уровень · '+(u[1]+(k==='base'?bonus('tent'):0))+' HP'+(k==='med'?' · коек 4':k==='base'?' · '+Object.values(defs).filter(v=>v[5]===b.lv+1).map(v=>v[0]).join(', '):' · +2 к добыче')+'</p>';
   if (u) s += btn('Улучшить до ур. ' + (b.lv + 1), 'improve(' + id + ')', danger ? 'Под угрозой' : price(u[0]), danger || !can(u[0]));
   if (b.hp < b.m) s += btn('Ремонт +50', 'fix(' + id + ')', fight() ? 'После боя' : price(repair(b)), fight() || !can(repair(b)));
   if (k !== 'base' && !natural(b)) s += btn('Снести', 'removeB(' + id + ')', 'Вернуть до 50% затрат', fight() || danger);
@@ -66,13 +73,14 @@ function info(id) {
 
 function removeB(id) {
   let b = obj(id);
-  menu('Снести здание?', btn('Подтвердить', 'demolish(' + id + ')') + btn('Отмена', 'closeMenu()'));
+  const warning=b.k==='home'&&occupants(id).length?'<p>Жители займут свободные места. Без жилья они перестанут добывать ресурсы.</p>':'';
+  menu('Снести здание?', warning+btn('Подтвердить', 'demolish(' + id + ')') + btn('Отмена', 'info('+id+')'));
 }
 
 function boost() {
-  menu('Шаман · ' + g.r[3] + ' золота', ['Урон +10%', 'Здоровье +15%', 'Скорость +8%'].map((n, i) => {
+  menu('Шаман · ' + price([0,0,0,g.r[3]]), ['Урон +10%', 'Здоровье +15%', 'Скорость +8%'].map((n, i) => {
     let p = prices[i][g.buff[i]];
-    return btn(n, 'buyBuff(' + i + ')', p ? p + ' золота' : 'Максимум', !p || g.r[3] < p);
+    return btn(n, 'buyBuff(' + i + ')', p ? price([0,0,0,p]) : 'Максимум', !p || g.r[3] < p);
   }).join(''));
 }
 

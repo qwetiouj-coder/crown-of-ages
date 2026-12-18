@@ -185,7 +185,7 @@ function expansion(){
   assert.equal(RULES.rest,60);
   assert(!find('altar'));assert(!g.offers);
   assert.notEqual(g.elements[0],g.elements[1]);
-  assert(drawOffers().some(i=>F(i/4)===g.elements[1]));
+  assert(availableSkills().includes(g.elements[1]*4));
   assert.equal(g.elements.length,2);assert.equal(g.r[4],970);
   loot();equip(0,false);const i=g.worn.findIndex(Boolean);
   for(let n=0;n<6;n++)forgeItem(i,true);
@@ -234,6 +234,32 @@ function expansion(){
   assert.equal(migrated.abilityRev,2);assert.equal(migrated.balls.length,0);assert(!migrated.orbit);
   console.log('OK: crystal range, price, saved offers, cooldown fraction and migration');
 
+  start();g.started=true;screenMode="";paused=false;
+  g.elements=[0,1];g.r[4]=1000;
+  Object.assign(g.h,entry(find('gem')));
+  for(let i=0;i<8;i++){
+    g.offers=[i];openCrystal();learn(i);
+    assert(active(i));
+    assert.equal(g.slots.length,i+1);
+  }
+  save();
+  const eight=JSON.parse(localStorage[archiveKey]);
+  assert.equal(parseArchive(JSON.stringify(eight)).run.slots.length,8);
+  eight.run.slots=[0,2];
+  assert.equal(parseArchive(JSON.stringify(eight)).run.slots.length,8);
+  start();g.started=true;screenMode="";paused=false;
+  const resident=g.p[0],home=obj(resident.home),other=obj(g.p[1].home);
+  relocate(resident.id,other.id);assert.equal(resident.home,home.id);
+  other.lv=2;relocate(resident.id,other.id);assert.equal(resident.home,other.id);
+  assert.equal(occupants(other.id).length,2);
+  expel(resident.id);assert(obj(resident.id));
+  expel(resident.id,true);assert(!obj(resident.id));assert.equal(occupants(other.id).length,1);
+  add('fire',14,16);gridSet();g.r[4]=315;
+  for(let i=0;i<20;i++)loot();
+  loot();assert.equal(g.r[4],15);assert.equal(g.bag.length,20);
+  assert(g.bag.every(a=>a.slot<4));
+  loot(true);assert.equal(g.bag.length,21);
+  console.log('OK: eight simultaneous abilities, restored reserves, housing and campfire capacity');
   assert.equal(Object.keys(spellFrames).length,34);
   start();g.started=true;g.skill.fill(6);g.slots=[7,14,20,22];
   barrier(g.h,10,1,'light');hit(g.h,11);

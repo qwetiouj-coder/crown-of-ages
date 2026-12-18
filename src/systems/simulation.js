@@ -1,3 +1,6 @@
+function walkSpeed(h){
+  return 3*(1+bonus('speed')+gearValue(3)/100+(h.wind>g.time?(rankOf(10)>=4?.35:.25):0)+.08*g.buff[2])*(h.slow ? .8 : 1);
+}
 function step(dt) {
   let h = g.h;
   g.time += dt;
@@ -22,7 +25,7 @@ function step(dt) {
   } else {
     let x = +(keys.KeyD || keys.ArrowRight || 0) - (keys.KeyA || keys.ArrowLeft || 0) + (stick?.x || 0),
       y = +(keys.KeyS || keys.ArrowDown || 0) - (keys.KeyW || keys.ArrowUp || 0) + (stick?.y || 0),
-      v = dt * 3 * (1 + bonus('speed')+gearValue(3)/100+(h.wind>g.time?(rankOf(10)>=4?.35:.25):0) + .08 * g.buff[2]) * (h.slow ? .8 : 1);
+      v = dt * walkSpeed(h);
     if (x || y) {
       preferred = null;
       move(h, {

@@ -29,9 +29,11 @@ function weaponStats(){
   const a=g.worn[4];
   return a?[gearValue(4),...weapons[a.type].slice(2)]:[8,.8,5];
 }
+function skinDamage(h){
+  return h.skin>g.time?3+2*(rankOf(14)>=2)+5*(rankOf(14)===5):0;
+}
 function strike(h,b,w){
-  const skin=h.skin>g.time?3+2*(rankOf(14)>=2)+5*(rankOf(14)===5):0;
-  const a=g.worn[4],d=(w[0]+skin+bonus('staff'))*power();
+  const a=g.worn[4],d=(w[0]+skinDamage(h)+bonus('staff'))*power();
   const color=a?spellColors[a.el]:'#fff5a1';
   h.cast=g.time+.18;
   for(const e of g.e){
@@ -55,9 +57,12 @@ function loot(boss=false){
   const pool=[0,1];
   if(bonus('scythe'))pool.push(2);
   if(bonus('prism'))pool.push(3);
-  const a={slot:rand(5),type:pool[rand(pool.length)],q,el,lv:0};
+  const a={slot:rand(boss?5:4),type:pool[rand(pool.length)],q,el,lv:0};
   g.bag.push(a);
-  if(!boss){save();inventory();}
+  if(!boss){
+    save();
+    revealReward(find('fire'),gearNames[a.slot],'gear'+a.slot,qualities[a.q],statLabel(a));
+  }
 }
 function gearLabel(a){
   const i=a.slot;
@@ -66,24 +71,31 @@ function gearLabel(a){
 function statLabel(a){
   return '+'+gearValue(a.slot,a)+[' HP',' HP','% урона','% скорости',' урона за удар'][a.slot];
 }
+function itemCell(a,i,worn){
+  const name=a?gearLabel(a):worn?gearNames[i]||'Оружие':'Свободно';
+  const icon=a?'gear'+a.slot:worn?'gear'+i:null;
+  return '<button class="itemCell '+(a?'q'+a.q:'empty')+'" aria-label="'+name+'" title="'+name+'" '+
+    (a?'onclick="inspectItem('+i+','+worn+')"':'disabled')+'>'+(icon?img(icon):'')+
+    (a&&a.lv?'<b>+'+a.lv+'</b>':'')+'</button>';
+}
 function inventory(){
-  const w=weaponStats();
-  let s='<p>Здоровье '+g.h.m+' · удар '+R((w[0]+bonus('staff'))*power())+' каждые '+w[1]+' с · дальность '+w[2]+' · защита '+R(bonus('armor')*100)+'%</p>';
-  s+=g.worn.map((a,i)=>a?btn(img('gear'+i)+gearLabel(a),'inspectItem('+i+',true)',statLabel(a)):'').join('');
-  s+='<p>Рюкзак '+g.bag.length+' / 20 · '+F(g.r[4])+' душ. Награды боссов сохраняются и при переполнении.</p>';
-  if(find('fire'))s+=btn('Костёр · получить предмет','loot()','15 душ',g.r[4]<15||g.bag.length>=20);
-  else s+='<p>Постройте костёр для покупки предметов.</p>';
-  s+=g.bag.map((a,i)=>btn(img('gear'+a.slot)+gearLabel(a),'inspectItem('+i+',false)',statLabel(a))).join('');
-  menu('Снаряжение',s);
+  const h=g.h,speed=walkSpeed(h);
+  const damage=R((weaponStats()[0]+bonus('staff')+skinDamage(h))*power());
+  const stats=[['heart',Math.ceil(h.hp)+'/'+h.m,'Здоровье'],['gear3',speed.toFixed(2),'Тайлов в секунду'],['gear4',damage,'Урон'],['shield',R(bonus('armor')*100)+'%','Броня']];
+  const left='<div class="doll"><div class="wear">'+g.worn.map((a,i)=>itemCell(a,i,true)).join('')+
+    '</div><div class="figure">'+img('p-1_0')+'<div class="attributes">'+stats.map(([icon,value,title])=>'<span title="'+title+'">'+img(icon)+value+'</span>').join('')+'</div></div></div>';
+  const bag=Array.from({length:max(20,g.bag.length)},(_,i)=>itemCell(g.bag[i],i,false)).join('');
+  menu('Снаряжение','<div class="equipment">'+left+'<div class="pack">'+bag+'</div></div>');
+  $('panel').className='equipmentPanel';
 }
 function inspectItem(i,worn){
   const a=(worn?g.worn:g.bag)[i],p=smithCosts[a.lv],args=i+','+worn;
   const current=g.worn[a.slot];
   let s='<p>'+statLabel(a)+(current&&!worn?' · сейчас '+statLabel(current):'')+'</p>';
   if(a.slot===4)s+='<p>Интервал '+weapons[a.type][2]+' с · дальность '+weapons[a.type][3]+'. '+['Поджог','Замедление','Шанс дополнительного урона','Оглушение','Вампиризм','Ремонт палатки'][a.el]+(g.elements.includes(a.el)?' активно':' при совпадении стихии')+'</p>';
-  s+=btn(worn?'Снять':'Надеть','equip('+args+')','',worn&&g.bag.length>=20);
-  if(p)s+=btn('Улучшить до +'+(a.lv+1),'forgeItem('+args+')',find('forge')?p+' душ':'Нужна кузница',!find('forge')||g.r[4]<p);
-  if(!worn)s+=btn('Продать за '+[5,10,20,40][a.q]+' золота','sellItem('+i+')');
+  s+=btn(worn?'Снять':'Надеть','equip('+args+')',worn&&g.bag.length>=20?'Рюкзак полон':'',worn&&g.bag.length>=20);
+  if(p)s+=btn('Улучшить до +'+(a.lv+1),'forgeItem('+args+')',find('forge')?price([0,0,0,0,p]):'Нужна кузница',!find('forge')||g.r[4]<p);
+  if(!worn)s+=btn('Продать '+price([0,0,0,[5,10,20,40][a.q]]),'sellItem('+i+')');
   menu(gearLabel(a),s+btn('Назад','inventory()'));
 }
 function equip(i,worn){
@@ -103,7 +115,7 @@ function forgeItem(i,worn){
 }
 function sellItem(i){
   const a=g.bag[i];
-  menu('Продать предмет?',btn(gearLabel(a),'confirmSale('+i+')','Подтвердить продажу')+btn('Назад','inventory()'));
+  menu('Продать предмет?',btn(gearLabel(a),'confirmSale('+i+')','Подтвердить продажу')+btn('Назад','inspectItem('+i+',false)'));
 }
 function confirmSale(i){
   const a=g.bag.splice(i,1)[0];
