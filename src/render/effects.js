@@ -78,6 +78,9 @@ function markTarget(a, over) {
   let pad = C.measureText(label).width / 2 + 6;
   let xx = clamp(X, pad, c.width - pad);
   if (!b && abs(g.h.x - a.x) < 1.2 && g.h.y < a.y) Y = min(Y, (g.h.y * 16 - 27 - ty) * scale);
+  // The label and arrow are drawn above the map and belong to this exact object.
+  marks.push({x:(xx-pad)/scale+tx,y:(Y-z*1.6-20)/scale+ty,w:2*pad/scale,h:24/scale,target:a});
+  marks.push({x:(X-z)/scale+tx,y:(Y-z*1.6)/scale+ty,w:2*z/scale,h:2*z/scale,target:a});
   C.strokeText(label, xx, Y - z * 1.6);
   C.fillText(label, xx, Y - z * 1.6);
   C.beginPath();

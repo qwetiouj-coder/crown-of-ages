@@ -19,7 +19,7 @@
 <div class="row">
 <div id="round" class="box" onclick="waveInfo()">
 </div>
-<button id="speed" onclick="g.speed=3-g.speed;hud()">×1</button>
+<button id="speed" onclick="g.speed=g.speed%3+1;hud();save()">×1</button>
 <button onclick="help()">☰</button>
 </div>
 </div>

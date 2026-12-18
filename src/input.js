@@ -36,11 +36,49 @@ function gather(e) {
   e.currentTarget.setPointerCapture(e.pointerId);
   e.currentTarget.onlostpointercapture = () => hold = false;
 }
+const hitMasks=new WeakMap();
+function hitsMark(a,x,y){
+  if(!a.image)return x>=a.x&&x<a.x+a.w&&y>=a.y&&y<a.y+a.h;
+  if(x<a.left||y<a.top||x>=a.left+a.width||y>=a.top+a.height)return false;
+  const image=a.image;
+  if(!hitMasks.has(image)){
+    const mask=document.createElement('canvas');
+    mask.width=image.width;
+    mask.height=image.height;
+    const ctx=mask.getContext('2d');
+    ctx.drawImage(image,0,0);
+    hitMasks.set(image,ctx.getImageData(0,0,image.width,image.height).data);
+  }
+  const u=F((x-a.left)*image.width/a.width),v=F((y-a.top)*image.height/a.height);
+  return hitMasks.get(image)[4*(v*image.width+u)+3]>32;
+}
+function mapTarget({x,y}){
+  const mark=marks.slice().reverse().find(a=>hitsMark(a,x*16,y*16));
+  if(mark?.target)return mark.target;
+  if(mark)return mark.id===-1?g.guest:obj(mark.id);
+  if(focusObj&&!focusObj.k&&abs(focusObj.x-x)<.6&&abs(focusObj.y-y)<.6)return focusObj;
+  const b=block(x,y);
+  return b?.id?b:treeAt(x,y);
+}
+// A touch ending over a newly opened dialog must not activate its buttons.
+const pressed=new Map();
+document.addEventListener('pointerdown',e=>pressed.set(e.pointerId,e.target.closest('button')),true);
+document.addEventListener('pointercancel',e=>pressed.delete(e.pointerId),true);
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button');
+  if(e.detail&&button&&pressed.has(e.pointerId)&&pressed.get(e.pointerId)!==button){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+  pressed.delete(e.pointerId);
+},true);
 c.onpointerdown = e => {
   c.setPointerCapture(e.pointerId);
   pointer[e.pointerId] = {
     x: e.clientX,
     y: e.clientY,
+    target: place?null:mapTarget(point(e)),
+    placement: place,
     s: point(e)
   };
   let ps = Object.values(pointer);
@@ -87,20 +125,18 @@ window.onpointerup = window.onpointercancel = e => {
     stick = null;
     $('joy').hidden = true;
   }
-  if (p.used || e.type === 'pointercancel') return;
+  if (p.used || e.type === 'pointercancel' || screenMode || !$('modal').hidden ||
+      p.placement!==place || document.elementFromPoint(e.clientX,e.clientY)!==c) return;
   let {
     x,
     y
   } = p.s;
   if (place) return construct(F(x), F(y));
-  let m = marks.slice().reverse().find(a => x * 16 >= a.x && x * 16 <= a.x + a.w && y * 16 >= a.y && y * 16 <= a.y + a.h);
-  if (m) return interact(m.id === -1 ? g.guest : obj(m.id));
-  if (focusObj && !focusObj.k && abs(focusObj.x - x) < .6 && abs(focusObj.y - y) < .6) return interact(focusObj);
-  let b = block(x, y);
-  if (b && b.id) return interact(b);
-  let t = treeAt(x, y);
-  if (t) return interact(t);
-  if (!b) {
+  if(p.target){
+    if(p.target===g.guest||obj(p.target.id)===p.target||focusObj===p.target||treeAt(x,y)===p.target)interact(p.target);
+    return;
+  }
+  if (!block(x,y)) {
     preferred = null;
     walk = {
       x: F(x) + .5,

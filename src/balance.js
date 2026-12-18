@@ -1,6 +1,6 @@
 // Run rules and permanent upgrades. Keys are stable identifiers in saved profiles.
 const RULES = {
-  firstWave: 75, rest: 30, warning: 5, maxWave: 30,
+  firstWave: 75, rest: 60, warning: 5, maxWave: 30,
   hireBase: 8, skillCost: 4, specialistCost: [0, 0, 0, 8, 12],
   diamonds: { participation: 1, wave: 2, enemiesPerGem: 6, victory: 10 },
   mage: { range: 6, pursuit: 10, cooldown: 1.2, speed: 2.5 },

@@ -17,7 +17,12 @@ function guest() {
   let options = a.skill.map((v, i) => v ? i : -1).filter(i => i >= 0);
   let rows = options.map(i => '<div class="stat">' + img(toolsArt[i]) + '<span>' + tasks[i] + '</span><b>' + a.skill[i] + '</b></div>').join('');
   let squares = options.map(i => '<button aria-label="' + tasks[i] + '" aria-pressed="' + (a.role === i) + '" class="job" onclick="pickRole(' + i + ')">' + img(toolsArt[i]) + '</button>').join('');
-  menu(rankText(a), '<div class="bio"><div class="face">' + img('p' + a.j + '_0') + '<strong>' + a.name + '</strong></div><div>' + rows + '</div></div><div class="row jobs">' + squares + '</div><div class="chosen">' + jobs[a.role] + (g.r[0] < hirePrice(a) ? ' · не хватает ' + (hirePrice(a) - g.r[0]) + ' еды' : '') + '</div>' + (!housing() ? '<div class="nohome">Нет свободных мест. <button onclick="plan(\'home\')" ' + (g.r[1] < 10 ? 'disabled' : '') + '>Палатка · 10 дерева</button></div>' : '') + '<div class="row choices">' + btn('Взять · ' + hirePrice(a) + ' ' + img('veg'), 'recruit()', '', !housing() || g.r[0] < hirePrice(a), 'primary') + btn('Прогнать', 'refuseGuest()') + '</div>');
+  menu(rankText(a), '<div class="bio"><div class="face">' + img('p' + a.j + '_0') + '<strong>' + a.name + '</strong></div><div>' + rows + '</div></div><div class="row jobs">' + squares + '</div><div class="chosen">' + jobs[a.role] + (g.r[0] < hirePrice(a) ? ' · не хватает ' + (hirePrice(a) - g.r[0]) + ' еды' : '') + '</div>' + (!housing() ? '<div class="nohome">Нет свободных мест. <button onclick="plan(\'home\')" ' + (g.r[1] < 10 ? 'disabled' : '') + '>Палатка · 10 дерева</button></div>' : '') + '<div class="row choices">' + btn('Взять · ' + hirePrice(a) + ' ' + img('veg'), 'recruit()', '', !housing() || g.r[0] < hirePrice(a), 'primary') + btn('Прогнать', 'confirmRefusal()') + '</div>');
+}
+
+function confirmRefusal(){
+  if(!g.guest)return;
+  menu('Отправить гостя домой?',btn('Вернуться','guest()')+btn('Да, прогнать','refuseGuest()'));
 }
 
 function pickRole(i) {

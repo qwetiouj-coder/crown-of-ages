@@ -976,3 +976,19 @@ body:has(.crystalChoice) #ui{visibility:hidden}
 @media(prefers-reduced-motion:reduce){#panel .rune{animation:none}}
 #ui #play:not(.primary){font-size:0}
 #ui #play:not(.primary)::after{content:"";width:5px;height:16px;border-inline:4px solid currentColor}
+#ui #res,#ui #top>.row,#ui #bottom>.row,#ui #alert:not(:empty),#ui #notice:not(:empty){pointer-events:auto}
+#panel.schoolReveal{text-align:center;overflow:visible;background:none;border:none;outline:none;box-shadow:none;color:#fff4d6}
+.schoolReveal .sigil{position:relative;width:min(34vh,160px);aspect-ratio:1;margin:auto;display:grid;place-items:center}
+.sigil i,.sigil::before{position:absolute;content:"";inset:0;border-radius:50%;background:radial-gradient(#fff9ce,#77eed9 25%,transparent 70%)}
+.sigil i{animation:ritualFlight .85s both}
+.sigil::before{animation:ritualBloom .5s .65s both;transform:scale(1.6)}
+#panel .sigil img{position:relative;width:65%;height:auto;image-rendering:pixelated;animation:ritualBloom .38s .65s both}
+#panel.schoolReveal>:not(.sigil){animation:ritualBloom .32s .84s both}
+#panel.schoolReveal h2{display:block;font-size:clamp(18px,4vh,30px)}
+.schoolReveal strong{font-size:24px;color:#ffe098}
+@keyframes ritualFlight{
+  0%{transform:translate(var(--sx),var(--sy)) scale(.15)}
+  75%{transform:translate(0,0) scale(.6)}
+  100%{transform:scale(1.2);opacity:0}
+}
+@keyframes ritualBloom{from{opacity:0;visibility:hidden;scale:.5}to{opacity:1;visibility:visible;scale:1}}

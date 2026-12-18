@@ -15,7 +15,7 @@ function allowed(k, x, y) {
 
 function construct(x, y) {
   let k = place;
-  if(!defs[k] || base().lv<defs[k][5] || ['med','fire','altar','forge','gem'].includes(k)&&find(k) || k==='cannon'&&g.b.filter(b=>b.k===k).length>=3) return;
+  if(!defs[k] || k==='altar' && g.elements.length>1 || base().lv<defs[k][5] || ['med','fire','altar','forge','gem'].includes(k)&&find(k) || k==='cannon'&&g.b.filter(b=>b.k===k).length>=3) return;
   if (!allowed(k, x, y)) return msg('Здесь строить нельзя');
   let b = add(k, x, y);
   gridSet();

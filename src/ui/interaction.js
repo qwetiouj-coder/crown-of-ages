@@ -48,11 +48,11 @@ function approach(a) {
 
 function interact(a) {
   if (!a) return;
+  if (a.guest) return callGuest();
   if (!inReach(a)) return approach(a);
   preferred = a;
   walk = null;
   if(a.k==='gem'&&crystalReady())return openCrystal();
-  if (a.guest) return guest();
   if (a.v != null) return msg('Удерживайте «Рубить» · ' + (4 - (g.forest[a.id]?.hits || 0)) + ' уд.');
   info(a.id);
 }
@@ -61,7 +61,7 @@ function build() {
   let s = '<p>' + price(g.r.map(F)) + '</p>';
   for (let k in defs) {
     let [name, w, d, hp, cost, lv, icon] = defs[k];
-    if (k === 'cannon' && g.b.filter(b=>b.k===k).length>=3 || !cost.length || ['med', 'fire', 'gem', 'altar','forge'].includes(k) && find(k)) continue;
+    if (k==='altar' && g.elements.length>1 || k === 'cannon' && g.b.filter(b=>b.k===k).length>=3 || !cost.length || ['med', 'fire', 'gem', 'altar','forge'].includes(k) && find(k)) continue;
     let lock = base().lv < lv;
     s += btn('<div>' + img(icon || k) + ' ' + name + '</div>', "plan('" + k + "')", lock ? 'Палатка ур. ' + lv : price(cost), lock || !can(cost));
   }

@@ -26,6 +26,16 @@ function scenarios(){
   function run(seconds){
     for(let i=0;i<Math.round(seconds*20)&&!g.end;i++) step(.05);
   }
+  for(let lv=1;lv<=4;lv++){
+    begin();
+    const p=g.p[0], food=g.r[0];
+    obj(p.home).lv=lv;
+    run(6-lv-.05);
+    assert.equal(g.r[0],food);
+    run(.05);
+    assert(g.r[0]>food);
+  }
+  console.log('OK: resident gathering cycles 5/4/3/2 seconds');
   begin();
   g.p=g.p.filter(p=>p.j!==0);
   run(40);
@@ -171,7 +181,11 @@ function expansion(){
   console.log('OK: six schools, 24 icons, drawing and resuming mid-raid');
   start();screenMode='';g.started=true;g.r=[200,200,200,200,1000];
   add('fire',14,16);add('forge',25,9);add('altar',21,10);add('cannon',31,13);
-  gridSet();draw();unlockSchool(2);unlockSchool(3);
+  gridSet();draw();g.offers=[0,1];unlockSchool();unlockSchool();
+  assert.equal(RULES.rest,60);
+  assert(!find('altar'));assert(!g.offers);
+  assert.notEqual(g.elements[0],g.elements[1]);
+  assert(drawOffers().some(i=>F(i/4)===g.elements[1]));
   assert.equal(g.elements.length,2);assert.equal(g.r[4],970);
   loot();equip(0,false);const i=g.worn.findIndex(Boolean);
   for(let n=0;n<6;n++)forgeItem(i,true);

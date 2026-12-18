@@ -115,6 +115,7 @@ function draw() {
         if(frame>0&&frame<5)sprite('glint',x-8,y-37,frame);
       }
       marks.push({
+        image:k==='fire'?null:a, left:x-w/2, top:bot-d, width:w, height:d,
         x: x - w * .36,
         y: bot - d * .78,
         w: w * .72,

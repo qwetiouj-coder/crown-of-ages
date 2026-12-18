@@ -6,12 +6,34 @@ function pairInfo(a,b){
   return name+' · '+sk[x]+' + '+sk[y]+' · '+detail+(active(x)&&active(y)?' ✓':'');
 }
 function altar(){
-  if(g.elements.length===2)return magic();
-  menu('Вторая стихия','<p>Выбор до конца матча · 30 душ</p>'+ELEMENTS.map((a,i)=>i===g.elements[0]?'':btn(img(a[2])+a[1],'unlockSchool('+i+')',pairInfo(g.elements[0],i),g.r[4]<30)).join(''));
+  if(!find('altar')||g.elements.length!==1)return magic();
+  menu('Алтарь стихий','<p>Откроется случайная новая стихия до конца забега. После ритуала алтарь разрушится.</p>'+
+    btn('Открыть за 30 '+img('soul'),'unlockSchool()','',g.r[4]<30,'primary'));
 }
-function unlockSchool(i){
-  if(!find('altar')||g.elements.length!==1||g.elements.includes(i)||!ELEMENTS[i]||!pay([0,0,0,0,30]))return;
-  g.elements.push(i);save();magic();
+function unlockSchool(){
+  const b=find('altar');
+  if(!b||g.elements.length!==1||!pay([0,0,0,0,30]))return;
+  const pool=ELEMENTS.map((_,i)=>i).filter(i=>i!==g.elements[0]);
+  const i=pool[rand(pool.length)], [x,y]=crystalPoint(b);
+  g.elements.push(i);
+  g.offers=null;
+  g.b=g.b.filter(v=>v!==b);
+  gridSet();
+  preferred=walk=null;
+  save();
+  menu('Вам открыта новая стихия','<div class="sigil"><i></i>'+img(ELEMENTS[i][2])+'</div><strong>'+ELEMENTS[i][1]+'</strong><p>Новые способности доступны у кристалла</p>'+btn('Продолжить','closeMenu()','','','primary'),true);
+  const panel=$('panel');
+  panel.className='schoolReveal';
+  const box=panel.querySelector?.('.sigil')?.getBoundingClientRect();
+  if(box){
+    panel.style.setProperty('--sx',x-box.left-box.width/2+'px');
+    panel.style.setProperty('--sy',y-box.top-box.height/2+'px');
+  }
+  tone(660,.1);
+}
+function unlearnedSchool(){
+  const school=g.elements[1];
+  return school!=null&&!g.skill.slice(school*4,school*4+4).some(Boolean)?school:null;
 }
 function availableSkills(){
   return sk.map((_,i)=>i).filter(i=>g.elements.includes(F(i/4))&&g.skill[i]<6&&
@@ -23,7 +45,9 @@ function crystalReady(){
 function drawOffers(){
   const pool=availableSkills(),fresh=pool.filter(i=>!g.skill[i]);
   if(!pool.length)return [];
-  const first=fresh.length?fresh[rand(fresh.length)]:pool[rand(pool.length)];
+  const school=unlearnedSchool();
+  const candidates=school!=null?fresh.filter(i=>F(i/4)===school):fresh.length?fresh:pool;
+  const first=candidates[rand(candidates.length)];
   const rest=pool.filter(i=>i!==first);
   if(!rest.length)return [first];
   const other=rest[rand(rest.length)];
@@ -57,7 +81,8 @@ function openCrystal(){
   const b=find('gem');
   if(!crystalReady()||!inReach(b))return;
   walk=null;
-  if(!g.offers?.length)g.offers=drawOffers();
+  const school=unlearnedSchool();
+  if(!g.offers?.length||school!=null&&!g.offers.some(i=>F(i/4)===school))g.offers=drawOffers();
   resumeAfterChoice=!paused;
   const cards=g.offers.map(i=>{
     const level=g.skill[i],text=level?upgrades[i][level-1]:desc[i];
@@ -86,7 +111,7 @@ function visitCrystal(){
 function magic(){
   let s='<p>'+g.elements.map(i=>ELEMENTS[i][1]).join(' + ')+' · '+F(g.r[4])+' душ. Активно '+g.slots.length+' / 4. Смена между волнами.</p>';
   s+='<p>'+(g.elements.length===2?pairInfo(...g.elements):'Алтарь открывает вторую стихию.')+'</p>';
-  if(find('altar')&&g.elements.length===1)s+=btn('Выбрать вторую стихию','altar()');
+  if(find('altar')&&g.elements.length===1)s+=btn('Открыть случайную стихию','altar()');
   if(!find('gem'))s+='<p>Восстановите кристалл.</p>';
   else if(availableSkills().length)s+=btn(img('soul')+' К кристаллу · '+costSkill()+' душ','visitCrystal()','Подойдите и нажмите на кристалл',!crystalReady(),'primary');
   else s+='<p>Все доступные способности усилены полностью.</p>';
@@ -122,8 +147,20 @@ function learn(i){
   if(!g.skill[i]&&g.slots.length<4)g.slots.push(i);
   g.skill[i]++;
   if(old)g.cool[i]*=cooldown(i)/old;
-  tone(720);closeMenu();
+  tone(720);
+  if(!active(i)&&!fight()){
+    save();
+    return menu('Изучено · '+sk[i],'<p>Все слоты заняты. Какую способность заменить?</p>'+
+      g.slots.map(old=>btn(img('s'+old)+sk[old],'replaceSkill('+old+','+i+')')).join('')+btn('Оставить в запасе','closeMenu()'));
+  }
+  closeMenu();
   msg(sk[i]+(g.skill[i]>1?' · +'+rankOf(i):active(i)?' · изучено':' · выберите слот между волнами'));
+}
+function replaceSkill(old,i){
+  if(fight()||!active(old)||!g.skill[i]||active(i))return;
+  slot(old);
+  slot(i);
+  closeMenu();
 }
 const lessons=[
   ['Защитите деревню','Коснитесь земли или ведите пальцем слева. Шаман атакует автоматически. Следите за здоровьем центральной палатки. Её разрушение завершит матч.'],

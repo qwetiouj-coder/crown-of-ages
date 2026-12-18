@@ -108,6 +108,7 @@ function step(dt) {
     finishRun('Деревня спасена!');
   }
   if(fx.length>180)fx.splice(0,fx.length-180);
+  if (!g.end && walk && g.guest && preferred===g.guest && inReach(g.guest) && $('modal').hidden) guest();
   fx = fx.filter(f => (f.t -= dt) > 0);
 }
 
